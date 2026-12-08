@@ -1,4 +1,5 @@
 -- SharePlate database schema (Microsoft SQL Server)
+-- Run this whole file in SSMS. It creates the shareplate database if needed.
 
 IF DB_ID('shareplate') IS NULL CREATE DATABASE shareplate;
 GO
