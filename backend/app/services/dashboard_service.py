@@ -2,6 +2,7 @@ from sqlalchemy import select, func
 
 from app.models import Allocation, DonationRequest, FoodListing
 from app.models.common import utc_now
+from app.services.analytics_service import AnalyticsService
 
 
 class DashboardService:
@@ -25,7 +26,9 @@ class DashboardService:
 
     def for_user(self, user):
         """FR-50: every role gets its own data (polymorphic get_dashboard_data)."""
-        return {"impact": self.impact(), "role_data": user.get_dashboard_data()}
+        role_data = user.get_dashboard_data()
+        role_data.update(AnalyticsService(self.db).for_user(user))   # charts, recent items, profile numbers
+        return {"impact": self.impact(), "role_data": role_data}
 
     def history(self, user, start=None, end=None):
         """FR-51: completed donations, optionally limited to a date range."""

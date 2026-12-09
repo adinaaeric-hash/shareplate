@@ -45,3 +45,21 @@ def check_coordinates(latitude, longitude):
         raise ValidationError("Latitude must be between -90 and 90.", {"field": "latitude"})
     if longitude is not None and not -180 <= longitude <= 180:
         raise ValidationError("Longitude must be between -180 and 180.", {"field": "longitude"})
+
+
+def optional_text(value, field, max_length):
+    """Like require_text, but an empty value clears the field (returns None)."""
+    if value is None or not str(value).strip():
+        return None
+    value = str(value).strip()
+    if len(value) > max_length:
+        raise ValidationError(f"{field} must be at most {max_length} characters.", {"field": field})
+    return value
+
+
+def optional_url(value, field, max_length):
+    """An empty value clears the field; otherwise it must be an http(s) address."""
+    value = optional_text(value, field, max_length)
+    if value is not None and not re.match(r"^https?://[^\s]+$", value, re.IGNORECASE):
+        raise ValidationError(f"{field} must start with http:// or https://", {"field": field})
+    return value

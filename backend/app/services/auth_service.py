@@ -70,3 +70,14 @@ class AuthService:
             raise AuthenticationError("This account has been deactivated.")
         self._failed.pop(key, None)
         return create_access_token(user.user_id, user.role), user
+
+    def change_password(self, user, current_password, new_password):
+        """Let a logged-in user choose a new password after proving they know the old one."""
+        if not current_password or not user.verify_password(current_password):
+            raise ValidationError("Your current password is incorrect.", {"field": "current_password"})
+        if not new_password or len(new_password) < 8:
+            raise ValidationError("The new password must be at least 8 characters.", {"field": "new_password"})
+        if new_password == current_password:
+            raise ValidationError("The new password must be different from the current one.", {"field": "new_password"})
+        user.set_password(new_password)
+        self.db.commit()

@@ -1,6 +1,6 @@
 import bcrypt
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, select, func
-from sqlalchemy.orm import relationship, object_session
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, LargeBinary, select, func
+from sqlalchemy.orm import deferred, relationship, object_session
 
 from app.database import Base
 from app.exceptions import AuthorizationError, ValidationError
@@ -25,6 +25,16 @@ class User(Base):
     role = Column(String(20), nullable=False)
     donor_type = Column(String(30))
     phone = Column(String(20))
+    # Profile details shown on the profile page (all optional)
+    address = Column(String(250))
+    bio = Column(String(500))
+    opening_hours = Column(String(100))
+    website = Column(String(150))
+    image_url = Column(String(300))          # cover photo: a preset/online address or an uploaded image's address
+    avatar_url = Column(String(300))         # profile picture: set when the user uploads one
+    # Uploaded pictures (resized by the browser first). deferred = only loaded when really needed.
+    avatar_image = deferred(Column(LargeBinary))
+    cover_image = deferred(Column(LargeBinary))
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=utc_now)
 

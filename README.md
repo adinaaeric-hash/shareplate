@@ -1,36 +1,53 @@
-# SharePlate – Smart Food Allocation Website
+# SharePlate - Smart Food Allocation Website
 
-A web platform that connects food donors with NGOs and recommends suitable donations using a smart matching algorithm based on distance, expiry time, quantity and storage capacity.
+A web platform that connects food donors with NGOs. Donors publish surplus food, NGOs get a ranked list of the donations that suit them best, and the system makes sure food is never over-allocated.
 
 ## Features
-- Donor, NGO and Administrator roles with secure login
-- Food listings with expiry handling
-- Smart matching and ranking of donations for NGOs
-- Donation requests with quantity validation (no over-allocation)
-- Pickup tracking and notifications
-- Impact dashboard
+- Three roles: **Donor**, **NGO** and **Administrator**, with secure login (bcrypt password hashing, JWT sessions, role-based access, lockout after 5 failed logins)
+- Food listings with expiry handling and server-side validation
+- **Smart matching:** ranks donations by distance (Haversine), expiry urgency, quantity and storage capacity
+- Donation requests with a safe approval step (database transaction + row lock, so quantity can never go below zero)
+- Pickup tracking (Scheduled, Ready, Collected, Cancelled) with allowed status transitions only
+- Notifications (the website checks for new ones every 15 seconds) and expiry reminders
+- Impact dashboard: donations, boxes distributed, NGOs served, estimated meals
+- Role dashboards with charts (monthly trend, category mix, status donuts, storage and success-rate rings, top donors/NGOs, recent activity) and a sidebar layout
+- Profile pages for restaurants, NGOs and administrators: cover photo, about text, contact details, opening hours, live statistics
+- Admin panel: verify NGOs, review reported listings, remove listings, deactivate users
+- Show/hide (eye) button on every password box, and a Change password card on the profile page (`POST /api/auth/change-password`)
+- A public landing page with real food photography and live impact numbers (`GET /api/impact`) and a warm, responsive design that works on phones
+- Central error handling: clear messages for every mistake, and the server never crashes
 
 ## Technology
-- Frontend: Next.js, Tailwind CSS
+- Frontend: Next.js 14 (React), Tailwind CSS
 - Backend: Python, FastAPI, SQLAlchemy
-- Database: Microsoft SQL Server Express (SQLite for development only)
-- Testing: Pytest
+- Database: Microsoft SQL Server Express (SQLite allowed for development only)
+- Tests: Pytest (35 tests)
 - Version control: Git and GitHub
 
-## Project Structure
-- `docs/` – SRS, SDS and low-fidelity sketches
-- `backend/` – FastAPI application (models, repositories, services, controllers)
-- `frontend/` – Next.js application
-- `PROGRESS_LOG.md` – weekly progress record
+## Project structure
+```
+backend/
+  app/
+    models/         domain classes (User hierarchy, FoodListing, DonationRequest, matching strategies, notifications)
+    repositories/   database queries
+    services/       business rules
+    controllers/    API routes
+    exceptions/     custom exceptions
+    main.py         application and central error handler
+    seed.py         creates the first administrator and demo data
+  sql/schema.sql    SQL Server database script
+  tests/            Pytest tests
+frontend/           Next.js website
+```
 
-## How to Run
-Coming soon. Backend and frontend run instructions will be added during construction.
+## How to run
+See **HOW_TO_RUN.md** for the full step-by-step instructions.
 
-## Database Setup
-Coming soon. A SQL script that creates the tables and sample data will be added in `backend/sql/`.
+## Database setup
+Open `backend/sql/schema.sql` in SQL Server Management Studio and run it. It creates the `shareplate` database and its 8 tables.
 
 ## Screenshots
-Coming soon.
+Add screenshots of the running website here.
 
 ## Members
 - Adina Eric Gill (09-131242-009)
