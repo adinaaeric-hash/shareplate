@@ -12,6 +12,8 @@ def num(value):
 def user_to_dict(user):
     data = {"user_id": user.user_id, "name": user.name, "email": user.email, "role": user.role,
             "phone": user.phone, "donor_type": user.donor_type, "is_active": user.is_active,
+            "address": user.address, "bio": user.bio, "opening_hours": user.opening_hours,
+            "website": user.website, "image_url": user.image_url, "avatar_url": user.avatar_url,
             "created_at": iso(user.created_at)}
     if user.role == "NGO" and user.organization is not None:
         data["organization"] = org_to_dict(user.organization)

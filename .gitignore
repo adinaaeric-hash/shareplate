@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.pytest_cache/
 
 # Node / Next.js
 node_modules/
@@ -11,8 +12,9 @@ node_modules/
 # Secrets and local config
 .env
 *.env
+.env.local
 
-# Databases and builds
+# Local databases and builds
 *.db
 *.sqlite3
 dist/

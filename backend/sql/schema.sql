@@ -1,4 +1,5 @@
 -- SharePlate database schema (Microsoft SQL Server)
+-- Run this whole file in SSMS. It creates the shareplate database if needed.
 
 IF DB_ID('shareplate') IS NULL CREATE DATABASE shareplate;
 GO
@@ -24,6 +25,14 @@ CREATE TABLE Users (
                   CHECK (role IN ('DONOR', 'NGO', 'ADMIN')),
     donor_type    NVARCHAR(30)  NULL,
     phone         NVARCHAR(20)  NULL,
+    address       NVARCHAR(250) NULL,
+    bio           NVARCHAR(500) NULL,
+    opening_hours NVARCHAR(100) NULL,
+    website       NVARCHAR(150) NULL,
+    image_url     NVARCHAR(300) NULL,
+    avatar_url    NVARCHAR(300) NULL,
+    avatar_image  VARBINARY(MAX) NULL,
+    cover_image   VARBINARY(MAX) NULL,
     is_active     BIT           NOT NULL DEFAULT 1,
     created_at    DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME()
 );
