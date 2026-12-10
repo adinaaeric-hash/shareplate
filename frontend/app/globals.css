@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,800;9..144,900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-padding-top: 3.5rem; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-cream font-sans text-olive antialiased;
+    overflow-x: clip; /* safety net: never scroll sideways on small screens */
+  }
+  h1, h2, h3 {
+    @apply font-display font-extrabold text-olive;
+  }
+}
+
+@layer components {
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-terracotta; }
+  .card { @apply min-w-0 rounded-3xl border border-olive/15 bg-paper/70 p-5 shadow-soft sm:p-7; }
+  .input { @apply w-full rounded-xl border border-olive/15 bg-paper px-4 py-3 text-sm text-olive placeholder:text-olive/40 focus:outline-none focus:ring-2 focus:ring-terracotta/60; }
+  .label { @apply mb-2 block text-sm font-semibold text-olive/80; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold uppercase tracking-wide transition duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] disabled:opacity-50 disabled:hover:translate-y-0; }
+  .btn-primary { @apply btn bg-terracotta text-cream hover:bg-terracotta/90; }
+  .btn-secondary { @apply btn border border-olive/25 bg-transparent text-olive hover:bg-olive/10; }
+  .btn-danger { @apply btn bg-coral text-cream hover:bg-terracotta; }
+  .th { @apply bg-lavender/40 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-olive/70; }
+  .td { @apply px-3 py-2 text-sm; }
+  .link-line { @apply border-b border-olive pb-0.5 text-xs font-semibold uppercase tracking-widest hover:text-terracotta hover:border-terracotta; }
+}
+
+/* the soft grid that looks like bathroom tiles on the terracotta panels */
+.tile-lines {
+  background-image:
+    linear-gradient(rgba(246,232,219,0.10) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(246,232,219,0.10) 2px, transparent 2px);
+  background-size: 64px 64px;
+}
+
+/* ---------- sample look: wavy underline, wave-cut photo, spinning sticker ---------- */
+.hero-wave { clip-path: none; }
+@media (min-width: 768px) { .hero-wave { clip-path: url(#hero-wave); } }
+.panel-wave { clip-path: none; }
+@media (min-width: 1024px) { .panel-wave { clip-path: url(#panel-wave); } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 28s linear infinite; }
+
+/* ---------- animations (all switched off for people who prefer reduced motion) ---------- */
+@keyframes fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes zoom-slow { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes slide-progress { from { width: 0; } to { width: 100%; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes bell { 0%, 50%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+.anim-fade-up { animation: fade-up 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.anim-fade-in { animation: fade-in 0.5s ease-out both; animation-delay: var(--d, 0ms); }
+.anim-pop-in { animation: pop-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; animation-delay: var(--d, 0ms); }
+.anim-zoom-slow { animation: zoom-slow 22s ease-out both; }
+.float { animation: float 4s ease-in-out infinite; }
+.bell-ring { display: inline-block; transform-origin: 50% 0; animation: bell 1.4s ease-in-out 1s 3; }
+/* children of a grid appear one after another */
+.grid > .anim-fade-up:nth-child(2) { --d: 70ms; }
+.grid > .anim-fade-up:nth-child(3) { --d: 140ms; }
+.grid > .anim-fade-up:nth-child(4) { --d: 210ms; }
+.grid > .anim-fade-up:nth-child(5) { --d: 280ms; }
+.grid > .anim-fade-up:nth-child(6) { --d: 350ms; }
+
+/* chart drawing */
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.3s ease-out forwards; animation-delay: var(--d, 0ms); }
+.grow-bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.pop-dot { transform-box: fill-box; transform-origin: center; animation: pop-in 0.4s ease-out both; animation-delay: var(--d, 0ms); }
+
+/* scroll reveal: starts hidden, becomes visible when it enters the screen (see components/Reveal.js) */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+.lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px rgba(58, 54, 25, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+  .reveal { opacity: 1; transform: none; }
+}
