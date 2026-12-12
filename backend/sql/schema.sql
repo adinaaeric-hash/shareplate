@@ -70,6 +70,8 @@ CREATE TABLE FoodListings (
     status             NVARCHAR(20)  NOT NULL DEFAULT 'AVAILABLE'
                        CHECK (status IN ('AVAILABLE', 'FULLY_ALLOCATED', 'EXPIRED', 'REMOVED')),
     created_at         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    image_url          NVARCHAR(300) NULL,
+    image_data         VARBINARY(MAX) NULL,
     FOREIGN KEY (donor_id) REFERENCES Users(user_id),
     CONSTRAINT CK_Listing_Available CHECK (available_quantity <= quantity),
     CONSTRAINT CK_Listing_Times CHECK (expires_at > prepared_at)

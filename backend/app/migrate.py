@@ -14,17 +14,28 @@ NEW_USER_COLUMNS = {"address": "NVARCHAR(250)", "bio": "NVARCHAR(500)", "opening
                     "avatar_image": "BINARY", "cover_image": "BINARY"}
 
 
-def migrate():
-    existing = {c["name"] for c in inspect(engine).get_columns("Users")}
+NEW_LISTING_COLUMNS = {"image_url": "NVARCHAR(300)", "image_data": "BINARY"}
+
+
+def _add_missing(table, wanted):
+    existing = {c["name"] for c in inspect(engine).get_columns(table)}
     added = []
     with engine.begin() as conn:
-        for name, sql_type in NEW_USER_COLUMNS.items():
+        for name, sql_type in wanted.items():
             if name not in existing:
                 if sql_type == "BINARY":   # SQLite calls it BLOB, SQL Server VARBINARY(MAX)
-                    sql_type = "BLOB" if engine.dialect.name == "sqlite" else "VARBINARY(MAX)"
-                conn.execute(text(f"ALTER TABLE Users ADD {name} {sql_type} NULL"))
+                    sql_type = "BLOB" if engine.dialect.name == "sqlite" else (
+                        "BYTEA" if engine.dialect.name == "postgresql" else "VARBINARY(MAX)")
+                conn.execute(text(f"ALTER TABLE {table} ADD {name} {sql_type} NULL"))
                 added.append(name)
+    return added
+
+
+def migrate():
+    added = _add_missing("Users", NEW_USER_COLUMNS)
     print("Added columns: " + ", ".join(added) if added else "Users table is already up to date.")
+    added = _add_missing("FoodListings", NEW_LISTING_COLUMNS)
+    print("Added listing columns: " + ", ".join(added) if added else "FoodListings table is already up to date.")
 
 
 if __name__ == "__main__":

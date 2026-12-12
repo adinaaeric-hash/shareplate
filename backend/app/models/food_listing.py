@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Integer, String, DateTime, Numeric, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, DateTime, Numeric, ForeignKey, LargeBinary
+from sqlalchemy.orm import deferred, relationship
 
 from app.database import Base
 from app.exceptions import (
@@ -33,6 +33,8 @@ class FoodListing(Base):
     longitude = Column(Numeric(9, 6))
     status = Column(String(20), nullable=False, default=AVAILABLE)
     created_at = Column(DateTime, nullable=False, default=utc_now)
+    image_url = Column(String(300))                    # address of the uploaded food photo, if any
+    image_data = deferred(Column(LargeBinary))         # the photo itself (only loaded when it is shown)
 
     donor = relationship("Donor", back_populates="listings")
     requests = relationship("DonationRequest", back_populates="listing")

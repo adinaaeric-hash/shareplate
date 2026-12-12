@@ -1,6 +1,6 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -29,6 +29,13 @@ def list_listings(category: Optional[str] = None, sort_by: str = "expiry",
         item["distance_km"] = None if distance is None else round(distance, 1)
         items.append(item)
     return items
+
+
+@router.get("/{listing_id}/photo")
+def show_photo(listing_id: int, db: Session = Depends(get_db)):
+    """The food photo. Public, so an <img> tag can load it without a login."""
+    raw, media_type = ListingService(db).get_photo(listing_id)
+    return Response(content=raw, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.get("/{listing_id}")

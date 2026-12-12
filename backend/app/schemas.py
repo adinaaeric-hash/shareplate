@@ -68,6 +68,8 @@ class ListingIn(BaseModel):
     pickup_address: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    image: Optional[str] = None          # a new photo, as a data: URL (already resized by the browser)
+    remove_image: Optional[bool] = None  # true = delete the current photo
 
 
 class RequestIn(BaseModel):
