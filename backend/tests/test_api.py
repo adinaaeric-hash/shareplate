@@ -43,7 +43,10 @@ def iso(delta_hours):
 
 
 def register(client, role, email, **extra):
-    body = {"name": email.split("@")[0], "email": email, "password": "secret123", "role": role, **extra}
+    body = {"name": email.split("@")[0].capitalize() + " Tester", "email": email, "password": "secret123",
+            "role": role, "phone": "0300-1234567", **extra}
+    if role == "NGO":
+        body.setdefault("address", "G-9 Markaz, Islamabad")
     return client.post("/api/auth/register", json=body)
 
 
@@ -72,7 +75,7 @@ def world(client, db_factory):
 
 def new_listing(client, headers, qty=50, hours=6, **extra):
     body = {"food_name": "Bread", "category": "Bakery", "quantity": qty, "prepared_at": iso(-1),
-            "expires_at": iso(hours), "pickup_address": "F-7", "latitude": 33.71, "longitude": 73.05, **extra}
+            "expires_at": iso(hours), "pickup_address": "F-7 Markaz, Islamabad", "latitude": 33.71, "longitude": 73.05, **extra}
     return client.post("/api/listings", json=body, headers=headers)
 
 
@@ -282,9 +285,9 @@ def test_profile_details_can_be_saved_and_cleared(client, world):
 
 
 def test_profile_rejects_unsafe_image_and_website(client, world):
-    assert client.put("/api/profile", json={"image_url": "javascript:alert(1)"}, headers=world["donor"]).status_code == 400
-    assert client.put("/api/profile", json={"website": "example.com"}, headers=world["donor"]).status_code == 400
-    assert client.put("/api/profile", json={"bio": "x" * 501}, headers=world["donor"]).status_code == 400
+    assert client.put("/api/profile", json={"image_url": "javascript:alert(1)"}, headers=world["donor"]).status_code == 422
+    assert client.put("/api/profile", json={"website": "example.com"}, headers=world["donor"]).status_code == 422
+    assert client.put("/api/profile", json={"bio": "x" * 501}, headers=world["donor"]).status_code == 422
 
 
 def test_dashboard_charts_for_every_role(client, world):
@@ -324,11 +327,11 @@ def test_change_password(client, world):
     donor = world["donor"]
     url = "/api/auth/change-password"
     wrong = client.post(url, json={"current_password": "nope12345", "new_password": "brandnew123"}, headers=donor)
-    assert wrong.status_code == 400 and "current password" in wrong.json()["message"]
+    assert wrong.status_code == 422 and "current password" in wrong.json()["message"]
     short = client.post(url, json={"current_password": "secret123", "new_password": "short"}, headers=donor)
-    assert short.status_code == 400
+    assert short.status_code == 422
     same = client.post(url, json={"current_password": "secret123", "new_password": "secret123"}, headers=donor)
-    assert same.status_code == 400
+    assert same.status_code == 422
     assert client.post(url, json={"current_password": "secret123", "new_password": "brandnew123"}).status_code == 401
 
     ok = client.post(url, json={"current_password": "secret123", "new_password": "brandnew123"}, headers=donor)
@@ -362,8 +365,101 @@ def test_upload_and_remove_profile_pictures(client, world):
 def test_upload_rejects_bad_pictures(client, world):
     donor = world["donor"]
     put = lambda kind, data: client.put(f"/api/profile/photo/{kind}", json={"data": data}, headers=donor)
-    assert put("avatar", "data:text/html;base64,PGgxPmhpPC9oMT4=").status_code == 400         # not an image header
-    assert put("avatar", "data:image/png;base64,aGVsbG8gd29ybGQ=").status_code == 400          # not really an image
-    assert put("avatar", "data:image/png;base64,@@@").status_code == 400                       # not base64
-    assert put("banner", PNG_1PX).status_code == 400                                           # unknown kind
+    assert put("avatar", "data:text/html;base64,PGgxPmhpPC9oMT4=").status_code == 422         # not an image header
+    assert put("avatar", "data:image/png;base64,aGVsbG8gd29ybGQ=").status_code == 422          # not really an image
+    assert put("avatar", "data:image/png;base64,@@@").status_code == 422                       # not base64
+    assert put("banner", PNG_1PX).status_code == 422                                           # unknown kind
     assert client.put("/api/profile/photo/avatar", json={"data": PNG_1PX}).status_code == 401  # login required
+
+
+# ---------- input checks (phone, email, names, addresses, times ...) ----------
+def test_registration_checks_every_field(client):
+    def attempt(**changes):
+        return register(client, changes.pop("role", "DONOR"), changes.pop("email", "fresh@example.com"), **changes)
+
+    for field, value in [("phone", ""), ("phone", "12345"), ("phone", "0300-0000000"), ("phone", "abc"),
+                         ("name", "A"), ("name", "Bob <b>"), ("name", "12345"),
+                         ("password", "onlyletters"), ("password", "12345678"), ("password", "Password123"),
+                         ("password", "x1" * 40), ("donor_type", "SPACESHIP")]:
+        r = attempt(**{field: value})
+        assert r.status_code == 422, (field, value, r.text)
+        assert r.json()["details"].get("field") == field
+    assert attempt(email="x@gail.com").status_code == 422              # typo in the email provider
+    assert attempt(email="a b@example.com").status_code == 422
+    assert attempt(password="fresh1234x").status_code == 422           # contains the email name
+    ok = attempt(phone="+92 300 7654321", donor_type="bakery")
+    assert ok.status_code == 201 and ok.json()["phone"] == "0300-7654321" and ok.json()["donor_type"] == "BAKERY"
+
+
+def test_ngo_registration_checks(client):
+    def attempt(email, **changes):
+        return register(client, "NGO", email, org_name="Helpers", **changes)
+
+    assert attempt("n1@example.com", address="").status_code == 422
+    assert attempt("n2@example.com", address="G-9").status_code == 422
+    assert attempt("n3@example.com", latitude=95, longitude=73.0).status_code == 422
+    assert attempt("n4@example.com", latitude=33.7).status_code == 422               # latitude without longitude
+    assert attempt("n5@example.com", storage_capacity=0).status_code == 422
+    assert attempt("n6@example.com", storage_capacity=1000000).status_code == 422
+    assert attempt("n7@example.com", category_prefs="Bakery, Stones").status_code == 422
+    assert attempt("n8@example.com", registration_no="#!").status_code == 422
+    assert attempt("n9@example.com", registration_no="NGO/2020-114", category_prefs="bakery, Meals").status_code == 201
+    dup = attempt("n10@example.com", registration_no="ngo/2020-114")
+    assert dup.status_code == 409 and dup.json()["details"]["field"] == "registration_no"
+
+
+def test_listing_input_checks(client, world):
+    donor = world["donor"]
+    for field, value in [("food_name", "1"), ("food_name", "Bread <script>"), ("category", "Rocks"),
+                         ("quantity", 1001), ("pickup_address", "F-7"), ("pickup_address", ""),
+                         ("latitude", 120), ("longitude", None), ("prepared_at", iso(3)),
+                         ("prepared_at", iso(-80)), ("expires_at", iso(0.1)), ("expires_at", iso(100))]:
+        r = new_listing(client, donor, **{field: value})
+        assert r.status_code == 422, (field, value, r.text)
+    assert new_listing(client, donor, category="meals").json()["category"] == "Meals"
+
+
+def test_request_and_report_input_checks(client, world):
+    lid = new_listing(client, world["donor"], qty=20).json()["listing_id"]
+    ask = lambda body: client.post("/api/requests", json=body, headers=world["ngo"])
+    assert ask({"listing_id": lid, "quantity": 0}).status_code == 422
+    assert ask({"listing_id": lid, "quantity": None}).status_code == 422
+    assert ask({"listing_id": lid, "quantity": 5000}).status_code == 422
+    assert ask({"listing_id": None, "quantity": 2}).status_code == 422
+    report = lambda reason: client.post(f"/api/listings/{lid}/report", json={"reason": reason}, headers=world["ngo"])
+    assert report("no").status_code == 422
+    assert report("<b>bad</b> food").status_code == 422
+    assert report("looks unsafe to eat").status_code == 201
+    assert report("looks unsafe to eat").status_code == 409            # the same NGO cannot report it twice
+
+
+def test_browse_and_admin_filters_are_checked(client, world):
+    assert client.get("/api/listings?sort_by=random", headers=world["ngo"]).status_code == 422
+    assert client.get("/api/listings?category=Rocks", headers=world["ngo"]).status_code == 422
+    assert client.get("/api/listings?sort_by=distance&category=bakery", headers=world["ngo"]).status_code == 200
+    assert client.get("/api/admin/users?role=wizard", headers=world["admin"]).status_code == 422
+    assert client.get("/api/admin/organizations?status=maybe", headers=world["admin"]).status_code == 422
+    assert client.patch(f"/api/admin/ngos/{world['org_id']}/verify", json={"decision": "MAYBE"},
+                        headers=world["admin"]).status_code == 422
+
+
+def test_profile_checks_and_saved_phone_is_kept(client, world):
+    donor = world["donor"]
+    put = lambda body: client.put("/api/profile", json=body, headers=donor)
+    for body in ({"name": "!!"}, {"phone": "12345"}, {"phone": ""}, {"donor_type": "SPACESHIP"},
+                 {"address": "F-7"}, {"bio": "<script>x</script>"}, {"website": "https://nodot"}):
+        assert put(body).status_code == 422, body
+    assert put({"phone": "0300-1234567"}).status_code == 200                      # unchanged number is fine
+    assert put({"phone": "+92 321 7654321"}).json()["phone"] == "0321-7654321"
+    ngo = world["ngo"]
+    org = lambda body: client.put("/api/organization", json=body, headers=ngo)
+    assert org({"latitude": 99}).status_code == 422
+    assert org({"category_prefs": "Bakery, Stones"}).status_code == 422
+    assert org({"storage_capacity": 0}).status_code == 422
+    assert org({"category_prefs": "bakery"}).json()["category_prefs"] == "Bakery"
+
+
+def test_overlong_password_does_not_crash_login(client):
+    register(client, "DONOR", "long@example.com")
+    r = client.post("/api/auth/login", json={"email": "long@example.com", "password": "a1" * 50})
+    assert r.status_code == 401

@@ -17,7 +17,7 @@ from app.models.common import utc_now
 
 ADMIN = {"name": "Administrator", "email": "admin@shareplate.test", "password": "Admin@12345"}
 DONOR = {"name": "Kabul Bakery", "email": "donor@shareplate.test", "password": "Donor@12345",
-         "donor_type": "BAKERY", "phone": "0300-1111111"}
+         "donor_type": "BAKERY", "phone": "0300-4567890"}
 NGOS = [
     {"name": "Edhi Helpers", "email": "ngo@shareplate.test", "password": "Ngo@12345", "verified": True,
      "org": {"org_name": "Edhi Helpers", "address": "G-9, Islamabad", "latitude": 33.7215, "longitude": 73.0433,
@@ -104,8 +104,10 @@ def seed(demo=False):
                     db.flush()
                     db.refresh(ngo)
                 apply_profile(ngo, NGO_PROFILE)
-            if not db.scalars(select(FoodListing)).first():
-                now = utc_now()
+            now = utc_now()
+            # add fresh sample listings whenever none are still open (older ones expire after a few hours)
+            if not db.scalars(select(FoodListing).where(FoodListing.expires_at > now,
+                                                        FoodListing._available_quantity > 0)).first():
                 samples = [
                     ("Fresh bread loaves", "Bakery", 60, 5, "F-7 Markaz, Islamabad", 33.7190, 73.0560),
                     ("Chicken biryani trays", "Meals", 40, 3, "Saddar, Rawalpindi", 33.5970, 73.0479),
