@@ -16,6 +16,7 @@ module.exports = {
         mustard: '#E2A53F',      // yellow
         lavender: '#CDBDD3',     // purple-grey bands
         plum: '#9D81A9',         // purple dot and wavy line
+        cocoa: '#793F1B',        // brown for the top bar: the halfway mix of the sample's rust and dark olive
       },
       fontFamily: {
         display: ['Fraunces', 'Georgia', 'Cambria', 'serif'],

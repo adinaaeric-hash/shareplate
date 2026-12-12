@@ -10,14 +10,14 @@ const TONES = { pink: 'bg-coral/25', peach: 'bg-peach/45', lavender: 'bg-lavende
 
 export function Panel({ title, icon, action, children, className = '' }) {
   return (
-    <section className={`card anim-fade-up ${className}`}>
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <section className={`card anim-fade-up flex min-w-0 flex-col ${className}`}>
+      <div className="mb-5 flex min-h-[2rem] items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
           {icon && <Icon name={icon} className="h-5 w-5 text-terracotta" />}{title}
         </h2>
         {action}
       </div>
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </section>
   );
 }
@@ -29,12 +29,12 @@ export function ViewAll({ href, label = 'View all' }) {
 // One headline number with an icon, optionally a tiny trend line
 export function StatTile({ icon, value, label, tone = 'peach', spark }) {
   return (
-    <div className={`lift anim-fade-up flex items-center gap-3 rounded-2xl p-4 shadow-soft ${TONES[tone]}`}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper/60 text-terracotta"><Icon name={icon} className="h-6 w-6" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-3xl font-black leading-none"><CountUp value={value} /></p>
-        <p className="mt-1 text-xs font-semibold leading-snug text-olive/70">{label}</p>
-        {spark && spark.some((v) => v > 0) && <div className="mt-1.5"><Spark values={spark} /></div>}
+    <div className={`lift anim-fade-up flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-4 shadow-soft sm:p-5 ${TONES[tone]}`}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-paper/60 text-terracotta"><Icon name={icon} className="h-5 w-5" /></span>
+      <div className="min-w-0">
+        <p className="truncate font-display text-3xl font-black leading-none"><CountUp value={value} /></p>
+        <p className="mt-2 text-xs font-semibold leading-snug text-olive/70 sm:text-sm">{label}</p>
+        {spark && spark.some((v) => v > 0) && <div className="mt-2"><Spark values={spark} /></div>}
       </div>
     </div>
   );
@@ -75,10 +75,10 @@ export function expiresIn(iso) {
 }
 
 // A food row with a real photo, used for recent donations / listings
-export function FoodRow({ category, title, subtitle, right, badge }) {
+export function FoodRow({ category, title, subtitle, right, badge, image }) {
   return (
     <li className="flex min-w-0 items-center gap-3">
-      <Photo name={photoKeyForCategory(category)} alt={category} className="h-14 w-14 shrink-0 rounded-xl" width={160} />
+      <Photo src={image || undefined} name={photoKeyForCategory(category)} alt={category} className="h-14 w-14 shrink-0 rounded-xl" width={160} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{title}</p>
         <p className="truncate text-sm text-olive/70">{subtitle}</p>

@@ -206,7 +206,7 @@ export function Donut({ data, centerLabel = 'Total', unit = '' }) {
   const shown = active !== null ? rows[active] : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-5">
+    <div className="flex flex-col items-center gap-5">
       <div className="relative h-36 w-36 shrink-0">
         <svg viewBox="0 0 42 42" className="h-full w-full -rotate-90" role="img" aria-label={`${centerLabel}: ${total}`}>
           <circle cx="21" cy="21" r="15.9155" fill="none" stroke={GRID} strokeWidth="5" />
@@ -228,13 +228,13 @@ export function Donut({ data, centerLabel = 'Total', unit = '' }) {
           <span className="mt-1 max-w-[5.5rem] truncate text-[10px] font-semibold uppercase tracking-wider text-olive/60">{shown ? shown.label : centerLabel}</span>
         </div>
       </div>
-      <ul className="min-w-[8rem] flex-1 space-y-1.5 text-sm">
+      <ul className="w-full space-y-2 text-sm">
         {rows.length === 0 && <li className="text-olive/60">Nothing to show yet.</li>}
         {rows.map((d, i) => (
           <li key={d.label} className={`flex items-center justify-between gap-3 ${active === i ? 'font-semibold' : ''}`}
               onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}>
-            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES[i % SERIES.length] }} />{d.label}</span>
-            <span className="text-olive/80">{d.value}{unit} <span className="text-olive/50">({Math.round((d.value / total) * 100)}%)</span></span>
+            <span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: SERIES[i % SERIES.length] }} />{d.label}</span>
+            <span className="shrink-0 whitespace-nowrap text-olive/80">{d.value}{unit} <span className="text-olive/50">({Math.round((d.value / total) * 100)}%)</span></span>
           </li>
         ))}
       </ul>
@@ -287,7 +287,7 @@ export function Spark({ values, color = SERIES[0] }) {
   const max = Math.max(1, ...values);
   const pts = values.map((v, i) => `${i ? 'L' : 'M'}${(i / Math.max(1, values.length - 1)) * 100},${28 - (v / max) * 24}`).join(' ');
   return (
-    <svg viewBox="0 0 100 30" className="h-7 w-20" aria-hidden="true" preserveAspectRatio="none">
+    <svg viewBox="0 0 100 30" className="block h-7 w-full max-w-[6rem]" aria-hidden="true" preserveAspectRatio="none">
       <path d={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
