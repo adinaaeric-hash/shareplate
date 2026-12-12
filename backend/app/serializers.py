@@ -28,6 +28,17 @@ def org_to_dict(org):
             "category_prefs": org.category_prefs, "verification_status": org.verification_status}
 
 
+def org_review_dict(org):
+    """An organization plus what its contact person entered at sign-up, for the admin's verification window."""
+    data = org_to_dict(org)
+    user = org.user
+    data["contact"] = None if user is None else {
+        "name": user.name, "email": user.email, "phone": user.phone, "website": user.website,
+        "opening_hours": user.opening_hours, "bio": user.bio, "is_active": user.is_active,
+        "avatar_url": user.avatar_url, "image_url": user.image_url, "created_at": iso(user.created_at)}
+    return data
+
+
 def listing_to_dict(listing):
     return {"listing_id": listing.listing_id, "donor_id": listing.donor_id,
             "donor_name": listing.donor.name if listing.donor else None,
@@ -36,7 +47,7 @@ def listing_to_dict(listing):
             "prepared_at": iso(listing.prepared_at), "expires_at": iso(listing.expires_at),
             "pickup_address": listing.pickup_address, "latitude": num(listing.latitude),
             "longitude": num(listing.longitude), "status": listing.status,
-            "created_at": iso(listing.created_at)}
+            "created_at": iso(listing.created_at), "image_url": listing.image_url}
 
 
 def request_to_dict(request):

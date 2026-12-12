@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Guard, { Message } from '@/components/Guard';
 import StatusBadge from '@/components/StatusBadge';
 import Icon from '@/components/Icons';
+import ReasonDialog from '@/components/ReasonDialog';
+import OrgReview from '@/components/OrgReview';
 import { api, formatDate } from '@/lib/api';
 
 const TABS = ['NGO verification', 'Users', 'Reports', 'Activity'];
@@ -16,6 +18,8 @@ export default function AdminPage() {
   const [activity, setActivity] = useState([]);
   const [message, setMessage] = useState(null);
   const [search, setSearch] = useState('');
+  const [removing, setRemoving] = useState(null);
+  const [reviewing, setReviewing] = useState(null);   // the NGO whose details window is open
 
   // The dashboard's quick links open a tab directly, e.g. /admin?tab=Users
   useEffect(() => {
@@ -45,12 +49,19 @@ export default function AdminPage() {
   const verify = (org, decision) => run(
     () => api(`/api/admin/ngos/${org.org_id}/verify`, { method: 'PATCH', body: { decision } }),
     `${org.org_name} is now ${decision.toLowerCase()}.`);
+  async function decide(org, decision) {
+    await verify(org, decision);
+    setReviewing(null);
+  }
   const deactivate = (user) => confirm(`Deactivate ${user.name}?`) && run(
     () => api(`/api/admin/users/${user.user_id}/deactivate`, { method: 'PATCH' }), `${user.name} was deactivated.`);
-  const removeListing = (report) => {
-    const reason = prompt(`Reason for removing "${report.food_name}":`, report.reason);
-    if (reason) run(() => api(`/api/admin/listings/${report.listing_id}/remove`, { method: 'PATCH', body: { reason } }), 'Listing removed.');
-  };
+  const removeListing = (report) => setRemoving(report);
+  async function sendRemove(reason) {
+    await api(`/api/admin/listings/${removing.listing_id}/remove`, { method: 'PATCH', body: { reason } });
+    setRemoving(null);
+    setMessage({ type: 'success', text: 'Listing removed.' });
+    load();
+  }
 
   const q = search.trim().toLowerCase();
   const shownOrgs = orgs.filter((o) => !q || [o.org_name, o.address, o.registration_no].some((v) => (v || '').toLowerCase().includes(q)));
@@ -79,6 +90,9 @@ export default function AdminPage() {
         )}
       </div>
       {message && <Message type={message.type}>{message.text}</Message>}
+      {removing && <ReasonDialog title="Remove this listing" intro={`"${removing.food_name}" will be taken down and its donor and any waiting NGOs will be told why.`}
+        label="Reason for removing" initial={removing.reason || ''} confirmLabel="Remove listing" onCancel={() => setRemoving(null)} onSubmit={sendRemove} />}
+      {reviewing && <OrgReview org={reviewing} onClose={() => setReviewing(null)} onDecide={decide} />}
       <div className="card mt-3 overflow-x-auto p-0">
         {tab === 'NGO verification' && (
           <table className="min-w-full divide-y divide-olive/15">
@@ -86,11 +100,15 @@ export default function AdminPage() {
             <tbody className="divide-y divide-olive/15">
               {shownOrgs.length === 0 && <tr><td className="td text-olive/60" colSpan={6}>No organizations found.</td></tr>}
               {shownOrgs.map((o) => (
-                <tr key={o.org_id}>
-                  <td className="td font-medium">{o.org_name}</td><td className="td">{o.registration_no || '-'}</td>
+                <tr key={o.org_id} className="cursor-pointer transition hover:bg-olive/5" onClick={() => setReviewing(o)}>
+                  <td className="td font-medium">
+                    <button type="button" className="text-left underline decoration-olive/30 underline-offset-4 hover:decoration-terracotta"
+                      onClick={(e) => { e.stopPropagation(); setReviewing(o); }} aria-label={`View details of ${o.org_name}`}>{o.org_name}</button>
+                  </td><td className="td">{o.registration_no || '-'}</td>
                   <td className="td">{o.address || '-'}</td><td className="td">{o.storage_capacity ?? '-'}</td>
                   <td className="td"><StatusBadge status={o.verification_status} /></td>
-                  <td className="td space-x-2">
+                  <td className="td space-x-2" onClick={(e) => e.stopPropagation()}>
+                    <button className="btn-secondary" onClick={() => setReviewing(o)}>Details</button>
                     <button className="btn-primary" disabled={o.verification_status === 'VERIFIED'} onClick={() => verify(o, 'VERIFIED')}>Verify</button>
                     <button className="btn-secondary" onClick={() => verify(o, 'REJECTED')}>Reject</button>
                   </td>

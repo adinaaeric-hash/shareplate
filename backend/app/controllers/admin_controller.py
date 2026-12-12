@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import require_role
 from app.schemas import VerifyIn, ReasonIn
-from app.serializers import user_to_dict, org_to_dict, report_to_dict, listing_to_dict, request_to_dict
+from app.serializers import user_to_dict, org_to_dict, org_review_dict, report_to_dict, listing_to_dict, request_to_dict
 from app.services.admin_service import AdminService
 
 router = APIRouter(prefix="/api/admin", tags=["Administration"])
@@ -20,7 +20,7 @@ def list_users(role: Optional[str] = None, admin=Depends(admin_only), db: Sessio
 
 @router.get("/organizations")
 def list_organizations(status: Optional[str] = None, admin=Depends(admin_only), db: Session = Depends(get_db)):
-    return [org_to_dict(o) for o in AdminService(db).list_organizations(status)]
+    return [org_review_dict(o) for o in AdminService(db).list_organizations(status)]
 
 
 @router.patch("/ngos/{org_id}/verify")
