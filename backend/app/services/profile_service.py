@@ -1,11 +1,13 @@
 import base64
 import binascii
 
-from app.exceptions import NotFoundError, ValidationError
+from app.exceptions import DuplicateError, NotFoundError, ValidationError
 from app.models import User
 from app.models.common import utc_now
 from app.repositories.organization_repository import OrganizationRepository
-from app.validators import require_text, positive_int, check_coordinates, optional_text, optional_url
+from app.validators import (check_coordinates, optional_text, optional_url, positive_int, validate_address,
+                            validate_category_list, validate_donor_type, validate_name, validate_phone,
+                            validate_registration_no)
 
 
 MAX_PHOTO_BYTES = 1_500_000
@@ -28,19 +30,27 @@ class ProfileService:
         self.db = db
 
     def update_profile(self, user, data):
+        # Check every field before changing anything, so a wrong value never saves half the form.
+        changes = {}
         if data.get("name") is not None:
-            user.name = require_text(data["name"], "name", 100)
+            changes["name"] = validate_name(data["name"], "name")
         if data.get("phone") is not None:
-            user.phone = require_text(data["phone"], "phone", 20)
+            # a number that is already saved is left alone (older accounts may use another layout)
+            same = isinstance(data["phone"], str) and data["phone"].strip() == (user.phone or "")
+            changes["phone"] = user.phone if same else validate_phone(data["phone"])
         if data.get("donor_type") is not None and user.role == "DONOR":
-            user.donor_type = require_text(data["donor_type"], "donor_type", 30)
+            changes["donor_type"] = validate_donor_type(data["donor_type"], required=True)
         # Optional profile details: sending an empty string clears the field.
-        for field, limit in (("address", 250), ("bio", 500), ("opening_hours", 100)):
+        if data.get("address") is not None:
+            changes["address"] = validate_address(data["address"], "address")
+        for field, limit in (("bio", 500), ("opening_hours", 100)):
             if data.get(field) is not None:
-                setattr(user, field, optional_text(data[field], field, limit))
+                changes[field] = optional_text(data[field], field, limit, multiline=(field == "bio"))
         for field, limit in (("website", 150), ("image_url", 300)):
             if data.get(field) is not None:
-                setattr(user, field, optional_url(data[field], field, limit))
+                changes[field] = optional_url(data[field], field, limit)
+        for field, value in changes.items():
+            setattr(user, field, value)
         self.db.commit()
         return user
 
@@ -54,19 +64,32 @@ class ProfileService:
         org = ngo.organization
         if org is None:
             raise ValidationError("This NGO has no organization profile yet.")
+        changes = {}
         if data.get("org_name") is not None:
-            org.org_name = require_text(data["org_name"], "org_name", 150)
-        for field, limit in (("registration_no", 50), ("address", 250), ("category_prefs", 200)):
-            if data.get(field) is not None:
-                setattr(org, field, require_text(data[field], field, limit))
+            changes["org_name"] = validate_name(data["org_name"], "org_name", max_length=150)
+        if data.get("registration_no") is not None:
+            registration_no = validate_registration_no(data["registration_no"], required=True)
+            if OrganizationRepository(self.db).get_by_registration_no(registration_no, exclude_org_id=org.org_id):
+                raise DuplicateError("Another organization already uses this registration number.",
+                                     {"field": "registration_no"})
+            changes["registration_no"] = registration_no
+        if data.get("address") is not None:
+            changes["address"] = validate_address(data["address"], "address", required=True)
+        if data.get("category_prefs") is not None:
+            changes["category_prefs"] = validate_category_list(data["category_prefs"])
         for field in ("storage_capacity", "required_quantity"):
             if data.get(field) is not None:
-                setattr(org, field, positive_int(data[field], field))
-        check_coordinates(data.get("latitude"), data.get("longitude"))
+                changes[field] = positive_int(data[field], field)
+        # the saved point and the new one must still make a pair
+        latitude = data["latitude"] if data.get("latitude") is not None else org.latitude
+        longitude = data["longitude"] if data.get("longitude") is not None else org.longitude
+        check_coordinates(latitude, longitude)
         if data.get("latitude") is not None:
-            org.latitude = data["latitude"]
+            changes["latitude"] = data["latitude"]
         if data.get("longitude") is not None:
-            org.longitude = data["longitude"]
+            changes["longitude"] = data["longitude"]
+        for field, value in changes.items():
+            setattr(org, field, value)
         self.db.commit()
         return org
 
@@ -82,6 +105,8 @@ class ProfileService:
         header, _, payload = (data_url or "").partition(",")
         if not header.startswith("data:image/") or ";base64" not in header or not payload:
             raise ValidationError("Please choose an image file.", {"field": "data"})
+        if len(payload) > MAX_PHOTO_BYTES * 4 // 3 + 16:         # too big even before it is decoded
+            raise ValidationError("The picture is too large (maximum 1.5 MB).", {"field": "data"})
         try:
             raw = base64.b64decode(payload, validate=True)
         except (binascii.Error, ValueError):

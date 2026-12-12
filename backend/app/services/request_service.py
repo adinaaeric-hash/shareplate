@@ -5,6 +5,7 @@ from app.models import (ApprovalNotification, DonationRequest, RejectionNotifica
 from app.repositories.listing_repository import ListingRepository
 from app.repositories.request_repository import RequestRepository
 from app.services.notification_service import NotificationService
+from app.validators import bounded_int, validate_reason
 
 
 class RequestService:
@@ -32,8 +33,8 @@ class RequestService:
         if org.storage_capacity is None:
             raise ValidationError("Set your storage capacity in your profile before requesting food.",
                                   {"field": "storage_capacity"})
-        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
-            raise ValidationError("Quantity must be at least 1.", {"field": "quantity"})
+        listing_id = bounded_int(listing_id, "listing_id", 1, allow_none=False)
+        quantity = bounded_int(quantity, "quantity", 1, 1000, allow_none=False)
         listing = self.listings.get(listing_id)
         if listing is None:
             raise NotFoundError("Listing not found.")
@@ -91,6 +92,7 @@ class RequestService:
     def reject(self, donor, request_id, reason=None):
         request = self._get(request_id)
         self._check_donor(donor, request)
+        reason = validate_reason(reason, required=False, min_length=3)
         request.reject(reason)
         self.notifications.notify(RejectionNotification(
             request.organization.user_id, food_name=request.listing.food_name, reason=reason))
