@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Guard, { Message } from '@/components/Guard';
+import ReasonDialog from '@/components/ReasonDialog';
 import StatusBadge from '@/components/StatusBadge';
 import { api, formatDate } from '@/lib/api';
 
 export default function DonorRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [message, setMessage] = useState(null);
+  const [rejecting, setRejecting] = useState(null);
 
   const load = useCallback(() => {
     api('/api/requests').then(setRequests).catch((e) => setMessage({ type: 'error', text: e.message }));
@@ -29,22 +31,20 @@ export default function DonorRequestsPage() {
     load();
   }
 
-  async function reject(request) {
-    const reason = prompt('Reason for rejecting (optional):') ?? null;
-    if (reason === null) return;
-    try {
-      await api(`/api/requests/${request.request_id}/reject`, { method: 'PATCH', body: { reason } });
-      setMessage({ type: 'success', text: 'Request rejected.' });
-    } catch (e) {
-      setMessage({ type: 'error', text: e.message });
-    }
+  async function sendReject(reason) {
+    await api(`/api/requests/${rejecting.request_id}/reject`, { method: 'PATCH', body: { reason: reason || null } });
+    setRejecting(null);
+    setMessage({ type: 'success', text: 'Request rejected.' });
     load();
   }
+  const reject = (request) => setRejecting(request);
 
   return (
     <Guard roles={['DONOR']}>
       <h1 className="mb-4 text-4xl font-black">Requests for my listings</h1>
       {message && <Message type={message.type}>{message.text}</Message>}
+      {rejecting && <ReasonDialog title="Reject this request" intro="The NGO will see your reason, so keep it short and kind."
+        label="Reason" required={false} min={3} confirmLabel="Reject request" onCancel={() => setRejecting(null)} onSubmit={sendReject} />}
       <div className="card mt-3 overflow-x-auto p-0">
         <table className="min-w-full divide-y divide-olive/15">
           <thead><tr><th className="th">NGO</th><th className="th">Listing</th><th className="th">Boxes</th><th className="th">Requested</th><th className="th">Status</th><th className="th">Actions</th></tr></thead>
