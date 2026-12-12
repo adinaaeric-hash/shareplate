@@ -19,6 +19,16 @@ app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_origin_rege
                    allow_methods=["*"], allow_headers=["*"])
 
 
+@app.on_event("startup")
+def add_missing_columns():
+    """Older databases get any new columns (such as the food photo) automatically."""
+    try:
+        from app.migrate import migrate
+        migrate()
+    except Exception:  # never stop the server because of this; run `python -m app.migrate` to see why
+        logger.exception("Automatic database update failed")
+
+
 # ---- central error handling (FR-59, FR-60, FR-61) ----
 @app.exception_handler(AppException)
 async def handle_app_exception(request: Request, exc: AppException):
@@ -49,5 +59,6 @@ for module in (auth_controller, profile_controller, listing_controller, match_co
 
 
 @app.get("/health")
+@app.get("/api/health")   # the hosted site only forwards /api/... to the backend
 def health():
     return {"status": "ok"}

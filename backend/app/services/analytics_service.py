@@ -91,7 +91,8 @@ class AnalyticsService:
             "recent_donations": self._recent(done),
             "recent_listings": [{"listing_id": l.listing_id, "food_name": l.food_name, "category": l.category,
                                  "quantity": l.quantity, "available_quantity": l.available_quantity,
-                                 "status": l.status, "expires_at": iso(l.expires_at)} for l in newest],
+                                 "status": l.status, "expires_at": iso(l.expires_at),
+                                 "image_url": l.image_url} for l in newest],
         }
 
     # ---------- NGO ----------
@@ -113,7 +114,8 @@ class AnalyticsService:
             .order_by(FoodListing.created_at.desc()).limit(20))
         available = [{"listing_id": l.listing_id, "food_name": l.food_name, "category": l.category,
                       "donor_name": l.donor.name, "available_quantity": l.available_quantity,
-                      "expires_at": iso(l.expires_at), "created_at": iso(l.created_at), "status": l.status}
+                      "expires_at": iso(l.expires_at), "created_at": iso(l.created_at), "status": l.status,
+                      "image_url": l.image_url}
                      for l in open_listings if l.available_quantity > 0][:4]
         return {
             "org_name": org.org_name,
