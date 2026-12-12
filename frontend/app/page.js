@@ -44,7 +44,7 @@ export default function Home() {
   const loggedIn = ready && user;
 
   return (
-    <div className="overflow-x-hidden bg-cream">
+    <div className="overflow-x-clip bg-cream">
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <defs><clipPath id="panel-wave" clipPathUnits="objectBoundingBox"><path d="M0,0 L0.9,0 C0.97,0.25 0.84,0.45 0.93,0.7 C0.97,0.84 0.92,0.94 0.95,1 L0,1 Z" /></clipPath></defs>
       </svg>
@@ -65,7 +65,7 @@ export default function Home() {
       </section>
 
       {/* ---------- who we help: colour-block cards ---------- */}
-      <section id="who" className="mx-auto grid max-w-7xl gap-10 px-5 py-16 md:py-20 lg:grid-cols-[0.8fr_3fr]">
+      <section id="who" className="mx-auto grid max-w-7xl gap-8 px-5 py-14 lg:min-h-[calc(100svh_-_3.5rem)] lg:grid-cols-[0.8fr_3fr] lg:content-center lg:gap-10 lg:py-6">
         <Reveal className="self-center">
           <p className="eyebrow">Our community</p>
           <h2 className="mt-3 font-display text-4xl font-black leading-[1.02] sm:text-5xl">One plate,<br />three ways<br />to help.</h2>
@@ -76,8 +76,8 @@ export default function Home() {
         <div className="grid gap-5 sm:grid-cols-3">
           {WHO.map(({ photo, tint, tag, title, text, href }, n) => (
             <Reveal as="article" key={tag} delay={n * 120} className="lift overflow-hidden rounded-3xl bg-paper">
-              <div className={`relative h-60 ${tint}`}>
-                <Photo name={photo} alt="" className="h-full w-full mix-blend-multiply" width={700} />
+              <div className={`${tint} p-3`}>
+                <Photo name={photo} alt="" focus="center 30%" className="h-52 w-full rounded-2xl lg:h-[clamp(9rem,30svh,16rem)]" width={700} />
               </div>
               <div className="flex items-start justify-between gap-3 p-5">
                 <div className="min-w-0">
@@ -93,12 +93,12 @@ export default function Home() {
       </section>
 
       {/* ---------- how it works / photo / impact (three joined panels) ---------- */}
-      <section id="how" className="grid lg:grid-cols-[1.15fr_1fr_0.85fr]">
-        <div className="panel-wave bg-terracotta px-6 py-14 text-cream sm:px-10 lg:py-16 lg:pl-16 lg:pr-24">
+      <section id="how" className="grid lg:min-h-[calc(100svh_-_3.5rem)] lg:grid-cols-[1.15fr_1fr]">
+        <div className="panel-wave flex items-center bg-terracotta px-6 py-14 text-cream sm:px-10 lg:py-6 lg:pl-16 lg:pr-24">
           <Reveal>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cream/85">How it works</p>
-            <h2 className="mt-3 font-display text-4xl font-black leading-[1.02] !text-cream sm:text-5xl">Three simple<br />steps to a<br />full plate.</h2>
-            <ol className="mt-7 space-y-4">
+            <h2 className="mt-3 font-display text-4xl font-black leading-[1.02] !text-cream sm:text-5xl lg:text-[clamp(2rem,6.5svh,3.25rem)]">Three simple<br />steps to a<br />full plate.</h2>
+            <ol className="mt-6 space-y-4 lg:mt-[3svh] lg:space-y-[2svh]">
               {STEPS.map(([t, d], n) => (
                 <li key={t} className="flex gap-3">
                   <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-cream font-display text-base font-black text-terracotta">{n + 1}</span>
@@ -106,34 +106,42 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <Link href={loggedIn ? '/dashboard' : '/register'} className="mt-8 inline-block border-b border-cream pb-0.5 text-xs font-bold uppercase tracking-widest text-cream hover:opacity-80">Start sharing</Link>
+            <Link href={loggedIn ? '/dashboard' : '/register'} className="mt-8 inline-block lg:mt-[3svh] border-b border-cream pb-0.5 text-xs font-bold uppercase tracking-widest text-cream hover:opacity-80">Start sharing</Link>
           </Reveal>
         </div>
         <Photo name="distribution" alt="Volunteers packing donated food" className="h-80 w-full lg:h-full" width={1000} />
-        <div id="impact" className="relative flex flex-col items-center justify-center gap-6 bg-lavender px-6 py-14 text-center">
-          <Sticker className="h-40 w-40" text="OUR IMPACT · LIVE NUMBERS · " fill="#F6E8DB" />
-          <div className="grid w-full grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-4">
-            {[['estimated_meals', 'Meals shared'], ['participating_ngos', 'NGOs helped'], ['successful_donations', 'Donations']].map(([k, l]) => (
-              <div key={k}>
-                <p className="font-display text-3xl font-black leading-none sm:text-4xl"><CountUp value={show(k)} /></p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-olive/75">{l}</p>
-              </div>
-            ))}
+      </section>
+
+      {/* ---------- our impact (its own section so the menu link lands here) ---------- */}
+      <section id="impact" className="bg-lavender">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-8 px-5 py-14 lg:min-h-[calc(100svh_-_3.5rem)] lg:flex-row lg:gap-16 lg:py-6">
+          <Sticker className="h-40 w-40 shrink-0 lg:h-[clamp(10rem,44svh,22rem)] lg:w-[clamp(10rem,44svh,22rem)]" text="OUR IMPACT · LIVE NUMBERS · " fill="#F6E8DB" />
+          <div className="text-center lg:text-left">
+            <p className="eyebrow">Our impact</p>
+            <h2 className="mt-3 font-display text-4xl font-black leading-[1.02] sm:text-5xl lg:text-[clamp(2.5rem,8svh,4.5rem)]">Every box is counted.</h2>
+            <div className="mt-8 grid grid-cols-3 gap-6 lg:gap-12">
+              {[['estimated_meals', 'Meals shared'], ['participating_ngos', 'NGOs helped'], ['successful_donations', 'Donations']].map(([k, l]) => (
+                <div key={k}>
+                  <p className="font-display text-4xl font-black leading-none sm:text-5xl lg:text-[clamp(3rem,13svh,6rem)]"><CountUp value={show(k)} /></p>
+                  <p className="mt-2 text-[11px] font-semibold uppercase tracking-widest text-olive/75">{l}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* ---------- what we share ---------- */}
-      <section id="food" className="mx-auto max-w-7xl px-5 py-16 md:py-20">
+      <section id="food" className="mx-auto flex max-w-7xl flex-col justify-center px-5 py-14 lg:min-h-[calc(100svh_-_3.5rem)] lg:py-6">
         <Reveal>
           <p className="eyebrow">What we share</p>
           <h2 className="mt-3 max-w-xl font-display text-4xl font-black leading-[1.02] sm:text-5xl">Real food, from real kitchens.</h2>
           <Wave color="#9D81A9" className="mt-4 h-3 w-24" />
         </Reveal>
-        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4 lg:mt-[4svh]">
           {FOOD.map(([photo, label], n) => (
             <Reveal as="figure" key={photo} delay={n * 90}>
-              <Photo name={photo} alt={label} className="h-52 w-full rounded-3xl transition duration-500 hover:scale-[1.03] md:h-64" width={800} />
+              <Photo name={photo} alt={label} className="h-52 w-full rounded-3xl transition duration-500 hover:scale-[1.03] md:h-64 lg:h-[clamp(10rem,40svh,18rem)]" width={800} />
               <figcaption className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em]">{label}</figcaption>
             </Reveal>
           ))}

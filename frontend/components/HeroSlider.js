@@ -61,21 +61,21 @@ export default function HeroSlider({ loggedIn }) {
         </defs>
       </svg>
 
-      <div className="mx-auto grid max-w-[90rem] md:grid-cols-[1fr_1.15fr]">
+      <div className="mx-auto grid max-w-[90rem] md:grid-cols-[1fr_1.15fr] lg:h-[calc(100svh_-_6.5rem)] lg:min-h-[26rem]">
         {/* words */}
-        <div key={i} className="relative z-10 flex min-w-0 flex-col justify-center px-5 pb-10 pt-6 sm:px-10 md:min-h-[36rem] md:pb-16 lg:pl-16">
+        <div key={i} className="relative z-10 flex min-w-0 flex-col justify-center px-5 pb-10 pt-6 sm:px-10 md:min-h-[36rem] md:pb-16 lg:min-h-0 lg:py-4 lg:pl-16">
           <p style={{ '--d': '60ms' }} className="anim-fade-up eyebrow">{s.tag}</p>
-          <h1 style={{ '--d': '160ms' }} className="anim-fade-up mt-4 font-display text-5xl font-black leading-[0.98] sm:text-6xl lg:text-[4.5rem]">
+          <h1 style={{ '--d': '160ms' }} className="anim-fade-up mt-4 font-display text-5xl font-black leading-[0.98] sm:text-6xl lg:mt-[1.5svh] lg:text-[clamp(2.25rem,8.5svh,4.5rem)]">
             {s.title.map((line, n) => <span key={n} className="block">{line}</span>)}
           </h1>
-          <Wave color="#9D81A9" className="anim-fade-up mt-5 h-3 w-32" />
-          <p style={{ '--d': '320ms' }} className="anim-fade-up mt-6 max-w-md text-lg leading-relaxed text-olive/85">{s.text}</p>
-          <div style={{ '--d': '440ms' }} className="anim-fade-up mt-8 flex flex-wrap items-center gap-3">
+          <Wave color="#9D81A9" className="anim-fade-up mt-5 h-3 w-32 lg:mt-[2svh]" />
+          <p style={{ '--d': '320ms' }} className="anim-fade-up mt-6 max-w-md text-lg leading-relaxed text-olive/85 lg:mt-[2.5svh] lg:text-[clamp(0.95rem,2.4svh,1.125rem)]">{s.text}</p>
+          <div style={{ '--d': '440ms' }} className="anim-fade-up mt-8 flex flex-wrap items-center gap-3 lg:mt-[3svh]">
             <Link href={loggedIn ? '/dashboard' : '/register'} className="btn-primary px-6 py-3.5">{loggedIn ? 'Open dashboard' : 'Donate food'}<Icon name="arrow" className="h-4 w-4" /></Link>
             {!loggedIn && <Link href="/register?role=NGO" className="link-line">I need food for my NGO</Link>}
           </div>
 
-          <div className="mt-10 flex items-center gap-3">
+          <div className="mt-10 flex items-center gap-3 lg:mt-[4svh]">
             <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="flex h-10 w-10 items-center justify-center rounded-full border border-olive/30 text-lg text-olive transition hover:border-terracotta hover:text-terracotta">‹</button>
             <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="flex h-10 w-10 items-center justify-center rounded-full border border-olive/30 text-lg text-olive transition hover:border-terracotta hover:text-terracotta">›</button>
             <div className="ml-2 flex items-center gap-2">
@@ -92,11 +92,11 @@ export default function HeroSlider({ loggedIn }) {
         </div>
 
         {/* slideshow */}
-        <div className="relative min-w-0">
-          <div className="hero-wave relative h-full min-h-[20rem] bg-terracotta md:min-h-[36rem]">
+        <div className="relative min-h-0 min-w-0">
+          <div className="hero-wave relative h-full min-h-[20rem] bg-terracotta md:min-h-[36rem] lg:min-h-0">
             {SLIDES.map((sl, n) => (
               <div key={sl.photo} aria-hidden={n !== i} className={`absolute inset-0 transition-opacity duration-[1200ms] ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`}>
-                <Photo name={sl.photo} alt={sl.alt} eager={n < 2} width={1600} className={`h-full w-full ${n === i ? 'anim-zoom-slow' : ''}`} />
+                <Photo name={sl.photo} alt={sl.alt} eager={n < 2} width={1600} focus={sl.focus || 'center 25%'} className="h-full w-full" />
               </div>
             ))}
           </div>
