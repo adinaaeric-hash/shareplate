@@ -12,13 +12,45 @@ import PhotoUpload from '@/components/profile/PhotoUpload';
 import ChangePassword from '@/components/profile/ChangePassword';
 import Modal from '@/components/Modal';
 import { Empty, FoodRow, Panel, Pill, StatTile, timeAgo } from '@/components/dashboard/ui';
+import CategoryPicker from '@/components/CategoryPicker';
+import { Field, focusFirst, inputProps } from '@/components/Field';
 import { api, formatDate } from '@/lib/api';
+import {
+  DONOR_TYPES, blockNonInteger, checkAddress, checkCoordinates, checkInt, checkName, checkPhone, checkRegistrationNo,
+  checkText, checkUrl, clean as keepErrors, sanitizeDecimal, sanitizeInt, sanitizePhone,
+} from '@/lib/validate';
 import { COVER_CHOICES, coverUrl } from '@/lib/images';
 
 const DEFAULT_COVER = { DONOR: 'restaurant', NGO: 'volunteers', ADMIN: 'distribution' };
 const ROLE_TITLE = { DONOR: 'Restaurant Partner', NGO: 'NGO Partner', ADMIN: 'Administrator' };
 const ORG_FIELDS = ['org_name', 'registration_no', 'address', 'latitude', 'longitude', 'storage_capacity', 'required_quantity', 'category_prefs'];
 const number = (v) => (v === '' || v == null ? null : Number(v));
+
+function validateProfile(f, role, hasOrg) {
+  const e = {
+    name: checkName(f.name, role === 'DONOR' ? 'Restaurant name' : role === 'NGO' ? 'Contact person' : 'Name'),
+    phone: checkPhone(f.phone).error,
+    opening_hours: checkText(f.opening_hours, 'Opening hours', { required: false, max: 100 }),
+    website: checkUrl(f.website, 'Website'),
+    bio: checkText(f.bio, 'About text', { required: false, max: 500, multiline: true }),
+    image_url: f.image_url && !f.image_url.startsWith('/') ? checkUrl(f.image_url, 'Photo address', 300) : '',
+  };
+  if (role === 'DONOR') {
+    e.donor_type = !f.donor_type || DONOR_TYPES.some(([k]) => k === f.donor_type) ? '' : 'Please choose a type of business.';
+    e.address = checkAddress(f.address, 'Address');
+  }
+  if (role === 'NGO' && hasOrg) {
+    e.org_org_name = checkName(f.org_org_name, 'Organization name', { max: 150 });
+    e.org_registration_no = checkRegistrationNo(f.org_registration_no);
+    e.org_address = checkAddress(f.org_address, 'Address');
+    const c = checkCoordinates(f.org_latitude, f.org_longitude);
+    e.org_latitude = c.latitude;
+    e.org_longitude = c.longitude;
+    e.org_storage_capacity = checkInt(f.org_storage_capacity, 'Storage capacity', { min: 1, max: 100000 });
+    e.org_required_quantity = checkInt(f.org_required_quantity, 'Required quantity', { min: 1, max: 100000 });
+  }
+  return keepErrors(e);
+}
 
 function Detail({ icon, children }) {
   if (!children) return null;
@@ -34,7 +66,20 @@ export default function ProfileView() {
   const [form, setForm] = useState({});
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const [errors, setErrors] = useState({});
+  const recheck = (next, keys) => {
+    const all = validateProfile(next, user.role, !!org);
+    setErrors((prev) => { const out = { ...prev }; keys.forEach((k) => { out[k] = all[k] || ''; }); return out; });
+  };
+  const pair = { org_latitude: ['org_latitude', 'org_longitude'], org_longitude: ['org_latitude', 'org_longitude'] };
+  const set = (key, clean = (v) => v) => (e) => {
+    const next = { ...form, [key]: clean(e.target.value) };
+    setForm(next);
+    const keys = pair[key] || [key];
+    if (keys.some((k) => errors[k])) recheck(next, keys);
+  };
+  const blur = (key) => () => recheck(form, pair[key] || [key]);
+  const p = (key, extra) => inputProps(`pf-${key}`, errors[key], extra);
 
   useEffect(() => {
     api('/api/dashboard').then((d) => setStats(d.role_data)).catch(() => setStats(null));
@@ -50,17 +95,26 @@ export default function ProfileView() {
                    donor_type: user.donor_type || '' };
     if (org) ORG_FIELDS.forEach((k) => { base[`org_${k}`] = org[k] ?? ''; });
     setForm(base);
+    setErrors({});
     setMessage(null);
     setEditing(true);
   }
 
   async function save(event) {
     event.preventDefault();
+    const found = validateProfile(form, user.role, !!org);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setMessage({ type: 'error', text: 'Please fix the highlighted boxes.' });
+      focusFirst(found, 'pf');
+      return;
+    }
+    setMessage(null);
     setBusy(true);
     try {
       const body = { name: form.name, bio: form.bio, website: form.website, opening_hours: form.opening_hours };
       if (!form.image_url.startsWith('/')) body.image_url = form.image_url;   // uploaded pictures are saved by the upload button
-      if (form.phone.trim()) body.phone = form.phone;           // the server does not accept an empty phone
+      body.phone = checkPhone(form.phone).value;
       if (user.role === 'DONOR') { body.address = form.address; if (form.donor_type.trim()) body.donor_type = form.donor_type; }
       await api('/api/profile', { method: 'PUT', body });
       if (user.role === 'NGO') {
@@ -77,13 +131,15 @@ export default function ProfileView() {
       setMessage({ type: 'success', text: 'Profile saved.' });
     } catch (e) {
       setMessage({ type: 'error', text: e.message });
+      const field = e.details?.field;
+      if (field) setErrors((prev) => ({ ...prev, [field in form ? field : `org_${field}`]: e.message }));
     }
     setBusy(false);
   }
 
   function useMyLocation() {
     navigator.geolocation?.getCurrentPosition(
-      (pos) => setForm((f) => ({ ...f, org_latitude: pos.coords.latitude.toFixed(6), org_longitude: pos.coords.longitude.toFixed(6) })),
+      (pos) => { setForm((f) => ({ ...f, org_latitude: pos.coords.latitude.toFixed(6), org_longitude: pos.coords.longitude.toFixed(6) })); setErrors((prev) => ({ ...prev, org_latitude: '', org_longitude: '' })); },
       () => setMessage({ type: 'error', text: 'Could not read your location. Please type it in.' }),
     );
   }
@@ -134,23 +190,47 @@ export default function ProfileView() {
 
       {editing && (
         <Modal title="Edit profile" onClose={() => setEditing(false)} size="max-w-3xl">
-        <form onSubmit={save} className="space-y-10">
+        <form onSubmit={save} noValidate className="space-y-10">
           {message && <Message type={message.type}>{message.text}</Message>}
           <div className="space-y-5">
           <h3 className="font-display text-lg font-extrabold">Basic details</h3>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div><label className="label">{role === 'DONOR' ? 'Restaurant name' : role === 'NGO' ? 'Contact person' : 'Name'}</label><input className="input" value={form.name} onChange={set('name')} required /></div>
-            <div><label className="label">Phone</label><input className="input" value={form.phone} onChange={set('phone')} placeholder="+92 300 1234567" /></div>
+            <Field id="pf-name" label={role === 'DONOR' ? 'Restaurant name' : role === 'NGO' ? 'Contact person' : 'Name'} required error={errors.name}>
+              <input {...p('name')} value={form.name} onChange={set('name')} onBlur={blur('name')} maxLength={100} />
+            </Field>
+            <Field id="pf-phone" label="Phone" required error={errors.phone} hint="For example 0300 1234567">
+              <input {...p('phone')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} placeholder="0300 1234567"
+                     onChange={set('phone', sanitizePhone)}
+                     onBlur={() => { const r = checkPhone(form.phone); if (!r.error && r.value) setForm((f) => ({ ...f, phone: r.value })); else recheck(form, ['phone']); }} />
+            </Field>
             {role === 'DONOR' && <>
-              <div><label className="label">Type of business</label><input className="input" value={form.donor_type} onChange={set('donor_type')} placeholder="Restaurant, Bakery, Hotel..." /></div>
-              <div><label className="label">Opening hours</label><input className="input" value={form.opening_hours} onChange={set('opening_hours')} placeholder="Mon - Sun: 9 AM - 11 PM" /></div>
-              <div className="sm:col-span-2"><label className="label">Address</label><input className="input" value={form.address} onChange={set('address')} /></div>
+              <Field id="pf-donor_type" label="Type of business" error={errors.donor_type}>
+                <select {...p('donor_type')} value={form.donor_type} onChange={set('donor_type')}>
+                  {!DONOR_TYPES.some(([k]) => k === form.donor_type) && <option value={form.donor_type}>{form.donor_type || 'Choose a type'}</option>}
+                  {DONOR_TYPES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                </select>
+              </Field>
+              <Field id="pf-opening_hours" label="Opening hours" optional error={errors.opening_hours}>
+                <input {...p('opening_hours')} value={form.opening_hours} onChange={set('opening_hours')} onBlur={blur('opening_hours')} maxLength={100} placeholder="Mon - Sun: 9 AM - 11 PM" />
+              </Field>
+              <Field id="pf-address" label="Address" optional error={errors.address} className="sm:col-span-2">
+                <input {...p('address')} value={form.address} onChange={set('address')} onBlur={blur('address')} maxLength={250} />
+              </Field>
             </>}
-            {role === 'NGO' && <div><label className="label">Office hours</label><input className="input" value={form.opening_hours} onChange={set('opening_hours')} placeholder="Mon - Fri: 9 AM - 5 PM" /></div>}
-            {role !== 'ADMIN' && <div><label className="label">Website</label><input className="input" value={form.website} onChange={set('website')} placeholder="https://" /></div>}
+            {role === 'NGO' && (
+              <Field id="pf-opening_hours" label="Office hours" optional error={errors.opening_hours}>
+                <input {...p('opening_hours')} value={form.opening_hours} onChange={set('opening_hours')} onBlur={blur('opening_hours')} maxLength={100} placeholder="Mon - Fri: 9 AM - 5 PM" />
+              </Field>
+            )}
+            {role !== 'ADMIN' && (
+              <Field id="pf-website" label="Website" optional error={errors.website}>
+                <input {...p('website')} type="url" inputMode="url" value={form.website} onChange={set('website')} onBlur={blur('website')} maxLength={150} placeholder="https://" />
+              </Field>
+            )}
             <div className="sm:col-span-2">
-              <label className="label">{role === 'NGO' ? 'Our mission' : 'About'} <span className="text-olive/50">({(form.bio || '').length}/500)</span></label>
-              <textarea className="input min-h-[7rem]" maxLength={500} value={form.bio} onChange={set('bio')} />
+              <label className="label" htmlFor="pf-bio">{role === 'NGO' ? 'Our mission' : 'About'} <span className="text-olive/50">({(form.bio || '').length}/500)</span></label>
+              <textarea {...p('bio', 'min-h-[7rem]')} maxLength={500} value={form.bio} onChange={set('bio')} onBlur={blur('bio')} />
+              {errors.bio && <p id="pf-bio-error" role="alert" className="mt-1.5 text-xs font-semibold text-coral">{errors.bio}</p>}
             </div>
           </div>
           </div>
@@ -158,14 +238,30 @@ export default function ProfileView() {
           {role === 'NGO' && (
             <div className="grid gap-5 border-t border-olive/10 pt-8 sm:grid-cols-2">
               <h3 className="font-display text-lg font-extrabold sm:col-span-2">Organization details</h3>
-              <div><label className="label">Organization name</label><input className="input" value={form.org_org_name} onChange={set('org_org_name')} /></div>
-              <div><label className="label">Registration number</label><input className="input" value={form.org_registration_no} onChange={set('org_registration_no')} /></div>
-              <div className="sm:col-span-2"><label className="label">Address</label><input className="input" value={form.org_address} onChange={set('org_address')} /></div>
-              <div><label className="label">Latitude</label><input className="input" value={form.org_latitude} onChange={set('org_latitude')} /></div>
-              <div><label className="label">Longitude</label><input className="input" value={form.org_longitude} onChange={set('org_longitude')} /></div>
-              <div><label className="label">Storage capacity (boxes)</label><input type="number" min="1" className="input" value={form.org_storage_capacity} onChange={set('org_storage_capacity')} /></div>
-              <div><label className="label">Usual required quantity</label><input type="number" min="1" className="input" value={form.org_required_quantity} onChange={set('org_required_quantity')} /></div>
-              <div className="sm:col-span-2"><label className="label">Food categories you accept (comma separated)</label><input className="input" value={form.org_category_prefs} onChange={set('org_category_prefs')} placeholder="Bakery, Meals" /></div>
+              <Field id="pf-org_org_name" label="Organization name" required error={errors.org_org_name}>
+                <input {...p('org_org_name')} value={form.org_org_name} onChange={set('org_org_name')} onBlur={blur('org_org_name')} maxLength={150} />
+              </Field>
+              <Field id="pf-org_registration_no" label="Registration number" optional error={errors.org_registration_no}>
+                <input {...p('org_registration_no')} value={form.org_registration_no} onChange={set('org_registration_no')} onBlur={blur('org_registration_no')} maxLength={50} />
+              </Field>
+              <Field id="pf-org_address" label="Address" error={errors.org_address} className="sm:col-span-2">
+                <input {...p('org_address')} value={form.org_address} onChange={set('org_address')} onBlur={blur('org_address')} maxLength={250} />
+              </Field>
+              <Field id="pf-org_latitude" label="Latitude" optional error={errors.org_latitude}>
+                <input {...p('org_latitude')} inputMode="decimal" value={form.org_latitude} onChange={set('org_latitude', sanitizeDecimal)} onBlur={blur('org_latitude')} />
+              </Field>
+              <Field id="pf-org_longitude" label="Longitude" optional error={errors.org_longitude}>
+                <input {...p('org_longitude')} inputMode="decimal" value={form.org_longitude} onChange={set('org_longitude', sanitizeDecimal)} onBlur={blur('org_longitude')} />
+              </Field>
+              <Field id="pf-org_storage_capacity" label="Storage capacity (boxes)" error={errors.org_storage_capacity}>
+                <input {...p('org_storage_capacity')} inputMode="numeric" value={form.org_storage_capacity} onKeyDown={blockNonInteger} onChange={set('org_storage_capacity', sanitizeInt)} onBlur={blur('org_storage_capacity')} />
+              </Field>
+              <Field id="pf-org_required_quantity" label="Usual required quantity" optional error={errors.org_required_quantity}>
+                <input {...p('org_required_quantity')} inputMode="numeric" value={form.org_required_quantity} onKeyDown={blockNonInteger} onChange={set('org_required_quantity', sanitizeInt)} onBlur={blur('org_required_quantity')} />
+              </Field>
+              <Field id="pf-org_category_prefs" label="Food categories you accept" optional className="sm:col-span-2">
+                <CategoryPicker value={form.org_category_prefs} onChange={(v) => setForm((f) => ({ ...f, org_category_prefs: v }))} />
+              </Field>
               <div className="sm:col-span-2"><button type="button" className="btn-secondary" onClick={useMyLocation}>Use my current location</button></div>
             </div>
           )}
@@ -193,7 +289,8 @@ export default function ProfileView() {
                   );
                 })}
               </div>
-              <input className="input mt-3" value={form.image_url.startsWith('/') ? '' : form.image_url} onChange={set('image_url')} placeholder="...or paste the address of a photo online (https://...)" />
+              <input {...p('image_url', 'mt-3')} value={form.image_url.startsWith('/') ? '' : form.image_url} onChange={set('image_url')} onBlur={blur('image_url')} maxLength={300} placeholder="...or paste the address of a photo online (https://...)" />
+              {errors.image_url && <p id="pf-image_url-error" role="alert" className="mt-1.5 text-xs font-semibold text-coral">{errors.image_url}</p>}
               <p className="mt-1 text-xs text-olive/60">Choosing one of our photos or pasting an address takes effect when you press Save profile.</p>
             </div>
           </div>
@@ -208,7 +305,7 @@ export default function ProfileView() {
 
       <div className="grid gap-6 sm:gap-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6 sm:space-y-8">
-          <Panel title="About" icon="user">
+          <Panel title="About" icon="user" className="bg-lavender/60">
             <p className="text-sm">{user.bio || <span className="text-olive/60">No description yet. Click Edit profile to add one.</span>}</p>
             <ul className="mt-5 space-y-3.5">
               <Detail icon="pin">{address}</Detail>
@@ -219,7 +316,7 @@ export default function ProfileView() {
             </ul>
           </Panel>
           {role === 'NGO' && org && (
-            <Panel title="Organization" icon="store">
+            <Panel title="Organization" icon="store" className="bg-peach/50">
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3"><dt className="text-olive/60">Registration no.</dt><dd className="font-medium">{org.registration_no || '-'}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-olive/60">Storage capacity</dt><dd className="font-medium">{org.storage_capacity ?? '-'} boxes</dd></div>
