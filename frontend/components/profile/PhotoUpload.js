@@ -7,7 +7,7 @@ import Icon from '@/components/Icons';
 import Photo from '@/components/Photo';
 import { api } from '@/lib/api';
 import { coverUrl } from '@/lib/images';
-import { resizeImage } from '@/lib/resizeImage';
+import PhotoCropper from '@/components/PhotoCropper';
 
 const DEFAULT_COVER = { DONOR: 'restaurant', NGO: 'volunteers', ADMIN: 'distribution' };
 
@@ -19,13 +19,20 @@ export default function PhotoUpload({ kind, onMessage, overlay = false }) {
   const isAvatar = kind === 'avatar';
   const uploaded = isAvatar ? !!user.avatar_url : !!user.image_url?.startsWith('/api/');
 
-  async function choose(event) {
+  const [crop, setCrop] = useState(null);          // { file } or { url } while the adjust window is open
+  const [w, h] = isAvatar ? [480, 480] : [1400, 440];
+  const savedUrl = isAvatar ? user.avatar_url : (uploaded ? user.image_url : null);
+
+  function choose(event) {
     const file = event.target.files?.[0];
     event.target.value = '';                       // lets the same file be picked again later
-    if (!file) return;
+    if (file) setCrop({ file });
+  }
+
+  async function save(data) {
+    setCrop(null);
     setBusy(true);
     try {
-      const data = isAvatar ? await resizeImage(file, 480, 480) : await resizeImage(file, 1400, 440);
       await api(`/api/profile/photo/${kind}`, { method: 'PUT', body: { data } });
       await refresh();
       onMessage({ type: 'success', text: isAvatar ? 'Profile picture updated.' : 'Cover photo updated.' });
@@ -34,6 +41,11 @@ export default function PhotoUpload({ kind, onMessage, overlay = false }) {
     }
     setBusy(false);
   }
+
+  const cropper = crop && (
+    <PhotoCropper file={crop.file} url={crop.url} outW={w} outH={h} round={isAvatar}
+      title={isAvatar ? 'Adjust your profile picture' : 'Adjust your cover photo'} onCancel={() => setCrop(null)} onSave={save} />
+  );
 
   async function remove() {
     setBusy(true);
@@ -51,6 +63,7 @@ export default function PhotoUpload({ kind, onMessage, overlay = false }) {
     const label = isAvatar ? 'Change profile picture' : (uploaded ? 'Change cover photo' : 'Add cover photo');
     return (
       <>
+        {cropper}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={choose} aria-label={label} />
         <button type="button" disabled={busy} onClick={() => input.current?.click()} aria-label={label} title={label}
           className={isAvatar
@@ -64,6 +77,7 @@ export default function PhotoUpload({ kind, onMessage, overlay = false }) {
 
   return (
     <div className="flex items-center gap-4">
+      {cropper}
       {isAvatar
         ? <Avatar user={user} initialsOnly size="h-20 w-20" text="text-2xl" />
         : <Photo src={user.image_url || coverUrl(DEFAULT_COVER[user.role])} alt="Cover" className="h-20 w-36 rounded-xl" width={400} />}
@@ -73,9 +87,10 @@ export default function PhotoUpload({ kind, onMessage, overlay = false }) {
           <button type="button" className="btn-primary !px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => input.current?.click()}>
             <Icon name="plus" className="h-4 w-4" />{busy ? 'Working...' : uploaded ? 'Change photo' : 'Upload your own'}
           </button>
+          {uploaded && <button type="button" className="btn-secondary !px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => setCrop({ url: savedUrl })}>Adjust</button>}
           {uploaded && <button type="button" className="btn-secondary !px-3 !py-1.5 !text-xs" disabled={busy} onClick={remove}>Remove</button>}
         </div>
-        <p className="text-xs text-olive/60">JPEG, PNG or WebP. It is resized automatically.</p>
+        <p className="text-xs text-olive/60">JPEG, PNG or WebP. You can move and zoom it before saving.</p>
       </div>
     </div>
   );

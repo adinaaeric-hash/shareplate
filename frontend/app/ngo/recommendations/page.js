@@ -42,7 +42,7 @@ export default function RecommendationsPage() {
         {matches.length === 0 && <p className="text-olive/60">No matching food right now. Check that your organization is verified and your profile has a location.</p>}
         {matches.map((m) => (
           <div key={m.listing_id} className="card space-y-3 overflow-hidden">
-            <Photo name={photoKeyForCategory(m.category)} alt={m.category} className="-mx-5 -mt-5 mb-1 block h-36 w-[calc(100%+2.5rem)] max-w-none" width={700} />
+            <Photo src={m.image_url || undefined} name={photoKeyForCategory(m.category)} alt={m.category} className="-mx-5 -mt-5 mb-1 block h-36 w-[calc(100%+2.5rem)] max-w-none" width={700} />
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-lg font-semibold">{m.food_name}</h3>

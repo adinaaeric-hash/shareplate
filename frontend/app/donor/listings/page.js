@@ -41,7 +41,7 @@ export default function MyListingsPage() {
             {listings.length === 0 && <tr><td className="td text-olive/60" colSpan={6}>You have not created any listings yet.</td></tr>}
             {listings.map((l) => (
               <tr key={l.listing_id}>
-                <td className="td font-medium"><div className="flex items-center gap-3"><FoodThumb category={l.category} />{l.food_name}</div></td><td className="td">{l.category}</td>
+                <td className="td font-medium"><div className="flex items-center gap-3"><FoodThumb category={l.category} src={l.image_url} />{l.food_name}</div></td><td className="td">{l.category}</td>
                 <td className="td">{l.available_quantity} / {l.quantity}</td><td className="td">{formatDate(l.expires_at)}</td>
                 <td className="td"><StatusBadge status={l.status} /></td>
                 <td className="td space-x-2">
