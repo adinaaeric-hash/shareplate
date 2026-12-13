@@ -14,6 +14,8 @@ const COLORS = {
   UNVERIFIED: 'bg-mustard/30 text-olive',
   OPEN: 'bg-mustard/30 text-olive',
   REVIEWED: 'bg-olive/10 text-olive/70',
+  DONE: 'bg-moss/15 text-moss',
+  DISMISSED: 'bg-olive/10 text-olive/70',
 };
 
 export default function StatusBadge({ status }) {
