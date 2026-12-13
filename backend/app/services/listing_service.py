@@ -14,13 +14,13 @@ from app.repositories.report_repository import ReportRepository
 from app.services.notification_service import NotificationService
 from app.services.profile_service import MAX_PHOTO_BYTES, detect_image_type
 from app.validators import (SORT_OPTIONS, bounded_int, check_coordinates, check_listing_times, fail,
-                            require_text, to_naive_utc, validate_address, validate_allergens, validate_category,
+                            require_text, to_naive_utc, validate_address, validate_allergens, validate_category, validate_ingredients,
                             validate_choice, validate_flag, validate_packaging, validate_reason)
 
 FIELDS = ["food_name", "category", "quantity", "prepared_at", "expires_at",
           "pickup_address", "latitude", "longitude"]
 SAFETY_FLAGS = ("halal", "vegetarian", "needs_refrigeration")
-SAFETY_FIELDS = SAFETY_FLAGS + ("allergens", "packaging")
+SAFETY_FIELDS = SAFETY_FLAGS + ("allergens", "packaging", "ingredients")
 
 
 class ListingService:
@@ -56,6 +56,8 @@ class ListingService:
             clean["allergens"] = validate_allergens(data["allergens"])
         if data.get("packaging") is not None:
             clean["packaging"] = validate_packaging(data["packaging"])
+        if data.get("ingredients") is not None:
+            clean["ingredients"] = validate_ingredients(data["ingredients"])
         return clean
 
     @staticmethod
@@ -203,7 +205,7 @@ class ListingService:
                no_refrigeration=False, avoid_allergens=None):
         sort_by = validate_choice(sort_by, "sort_by", SORT_OPTIONS) or "expiry"
         category = validate_category(category, required=False)
-        avoid = [a.strip() for a in (validate_allergens(avoid_allergens, "avoid_allergens") or "").split(",") if a.strip()]
+        avoid = [a.strip().lower() for a in (validate_allergens(avoid_allergens, "avoid_allergens") or "").split(",") if a.strip()]
         self.expire_overdue()
         helper = WeightedScoreStrategy()
         rows = []
@@ -216,7 +218,7 @@ class ListingService:
                 continue
             if no_refrigeration and listing.needs_refrigeration:
                 continue
-            if avoid and any(a in (listing.allergens or "") for a in avoid):
+            if avoid and any(a in [x.strip().lower() for x in (listing.allergens or "").split(",")] for a in avoid):
                 continue
             rows.append((listing, helper.distance_km(listing, ngo)))
         if sort_by == "distance":

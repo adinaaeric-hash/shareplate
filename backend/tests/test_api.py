@@ -659,7 +659,7 @@ def test_food_safety_input_is_checked_and_editable(client, world):
     assert "Mustard chicken" not in [l["food_name"] for l in hidden]
     assert new_listing(client, donor, ingredients="x" * 301).status_code == 422
     assert new_listing(client, donor, packaging="Bucket").status_code == 422
-    assert new_listing(client, donor, halal="yes").status_code == 422
+    assert new_listing(client, donor, halal="maybe").status_code == 422
     lid = new_listing(client, donor, halal=True).json()["listing_id"]
     changed = client.put(f"/api/listings/{lid}", json={"halal": False, "vegetarian": True, "allergens": ""}, headers=donor)
     assert changed.status_code == 200 and changed.json()["halal"] is False and changed.json()["vegetarian"] is True
