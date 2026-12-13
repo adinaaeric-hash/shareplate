@@ -232,8 +232,12 @@ def test_editing_keeps_old_listings_valid():
 def test_allergens_are_normalised_and_checked():
     assert v.validate_allergens("nuts, DAIRY, nuts") == "Nuts, Dairy"
     assert v.validate_allergens("") is None and v.validate_allergens(None) is None
-    bad(v.validate_allergens, "Gravel", field="allergens")
-    bad(v.validate_allergens, "Nuts, Stones", field="allergens")
+    assert v.validate_allergens("mustard, NUTS,  peanut   butter") == "Mustard, Nuts, Peanut butter"
+    bad(v.validate_allergens, "Nu7s", field="allergens")
+    bad(v.validate_allergens, "<script>", field="allergens")
+    bad(v.validate_allergens, "x", field="allergens")
+    bad(v.validate_allergens, "A" * 26, field="allergens")
+    bad(v.validate_allergens, ",".join(["Aa" + chr(98 + i) * 2 for i in range(9)]), field="allergens")
     bad(v.validate_allergens, 5, field="allergens")
 
 
@@ -255,3 +259,10 @@ def test_pickup_code_must_be_four_digits(given):
 def test_pickup_code_ignores_spaces():
     assert v.validate_pickup_code(" 12 34 ") == "1234"
     assert v.validate_pickup_code("0007") == "0007"
+
+
+def test_ingredients_are_optional_text():
+    assert v.validate_ingredients("  Rice, chicken,  spices ") == "Rice, chicken, spices"
+    assert v.validate_ingredients("") is None and v.validate_ingredients(None) is None
+    bad(v.validate_ingredients, "x" * 301, field="ingredients")
+    bad(v.validate_ingredients, "a", field="ingredients")

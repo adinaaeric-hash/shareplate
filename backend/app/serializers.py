@@ -107,7 +107,8 @@ def listing_to_dict(listing):
             "created_at": iso(listing.created_at), "image_url": listing.image_url,
             "donor_rating": rating_of(listing.donor), "halal": bool(listing.halal),
             "vegetarian": bool(listing.vegetarian), "needs_refrigeration": bool(listing.needs_refrigeration),
-            "allergens": listing.allergens, "packaging": listing.packaging}
+            "allergens": listing.allergens, "packaging": listing.packaging,
+            "ingredients": listing.ingredients}
 
 
 def request_to_dict(request):

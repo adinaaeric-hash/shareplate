@@ -80,6 +80,7 @@ CREATE TABLE FoodListings (
     needs_refrigeration BIT NULL DEFAULT 0,
     allergens          NVARCHAR(100) NULL,
     packaging          NVARCHAR(30)  NULL,
+    ingredients        NVARCHAR(300) NULL,
     FOREIGN KEY (donor_id) REFERENCES Users(user_id),
     CONSTRAINT CK_Listing_Available CHECK (available_quantity <= quantity),
     CONSTRAINT CK_Listing_Times CHECK (expires_at > prepared_at)

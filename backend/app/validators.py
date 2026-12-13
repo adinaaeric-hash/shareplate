@@ -25,7 +25,7 @@ LABELS = {
     "bio": "About text", "opening_hours": "Opening hours", "website": "Website", "image_url": "Image address",
     "listing_id": "Listing", "sort_by": "Sort order", "status": "Status", "decision": "Decision",
     "rating": "Rating", "comment": "Comment", "report_reason": "Problem description", "pickup_id": "Pickup",
-    "code": "Pickup code", "allergens": "Allergens", "avoid_allergens": "Allergens to avoid", "packaging": "Packaging",
+    "code": "Pickup code", "allergens": "Allergens", "avoid_allergens": "Allergens to avoid", "packaging": "Packaging", "ingredients": "Ingredients",
     "halal": "Halal", "vegetarian": "Vegetarian", "needs_refrigeration": "Refrigeration",
 }
 
@@ -299,21 +299,42 @@ def validate_category_list(value, field="category_prefs"):
     return ", ".join(chosen) if chosen else None
 
 
+MAX_ALLERGENS = 8
+_CUSTOM_ALLERGEN = re.compile(r"^[^\W\d_][^\W\d_ '\-]*(?:[ '\-][^\W\d_]+)*$")
+
+
 def validate_allergens(value, field="allergens"):
-    """'nuts, dairy' -> 'Nuts, Dairy'. Empty clears the field."""
+    """'nuts, dairy, mustard' -> 'Nuts, Dairy, Mustard'.
+
+    The usual allergens are matched to their standard spelling. Anything else is accepted as the
+    person's own allergen (letters only, 2-25 characters). Empty clears the field."""
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     if not isinstance(value, str):
         fail(f"{label(field)} must be text.", field)
     chosen = []
     for part in value.split(","):
-        part = part.strip()
+        part = re.sub(r"\s+", " ", part.strip())
         if not part:
             continue
-        allergen = validate_choice(part, field, ALLERGENS)
-        if allergen not in chosen:
-            chosen.append(allergen)
-    return ", ".join(chosen) if chosen else None
+        known = next((a for a in ALLERGENS if a.lower() == part.lower()), None)
+        if known is None:
+            if not 2 <= len(part) <= 25 or not _CUSTOM_ALLERGEN.match(part):
+                fail(f"'{part[:25]}' is not a valid allergen. Use letters only (2 to 25 characters).", field)
+            known = part[0].upper() + part[1:].lower()
+        if known.lower() not in [c.lower() for c in chosen]:
+            chosen.append(known)
+    if len(chosen) > MAX_ALLERGENS:
+        fail(f"Choose at most {MAX_ALLERGENS} allergens.", field)
+    text = ", ".join(chosen)
+    if len(text) > 100:
+        fail("The allergen list is too long. Use shorter names.", field)
+    return text or None
+
+
+def validate_ingredients(value, field="ingredients"):
+    """Free text such as 'Rice, chicken, yoghurt, spices'. Empty clears the field."""
+    return optional_text(value, field, 300, 2, multiline=True)
 
 
 def validate_packaging(value, field="packaging"):

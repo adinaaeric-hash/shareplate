@@ -6,7 +6,7 @@ function Tag({ tone, children }) {
 
 export default function SafetyBadges({ listing, className = '' }) {
   const l = listing || {};
-  const any = l.halal || l.vegetarian || l.needs_refrigeration || l.allergens || l.packaging;
+  const any = l.halal || l.vegetarian || l.needs_refrigeration || l.allergens || l.packaging || l.ingredients;
   if (!any) return null;
   return (
     <div className={`mt-1 flex flex-wrap gap-1 ${className}`}>
@@ -15,6 +15,7 @@ export default function SafetyBadges({ listing, className = '' }) {
       {l.needs_refrigeration && <Tag tone="cold">Keep cold</Tag>}
       {l.allergens && <Tag tone="warn">Contains {l.allergens}</Tag>}
       {l.packaging && <Tag tone="plain">{l.packaging}</Tag>}
+      {l.ingredients && <p className="mt-1 w-full text-xs text-olive/70"><span className="font-semibold">Ingredients:</span> {l.ingredients}</p>}
     </div>
   );
 }

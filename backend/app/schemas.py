@@ -75,6 +75,7 @@ class ListingIn(BaseModel):
     needs_refrigeration: Optional[bool] = None
     allergens: Optional[str] = None      # comma separated, e.g. "Nuts, Dairy"
     packaging: Optional[str] = None
+    ingredients: Optional[str] = None    # what is in the food, e.g. "Rice, chicken, spices"
 
 
 class RequestIn(BaseModel):

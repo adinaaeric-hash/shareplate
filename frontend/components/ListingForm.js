@@ -26,6 +26,7 @@ function validate(f, creating) {
     ...checkListingTimes(f.prepared_at, f.expires_at, { creating }),
     pickup_address: checkAddress(f.pickup_address, 'Pickup address', { required: true }),
     ...checkCoordinates(f.latitude, f.longitude),
+    ingredients: tidy(f.ingredients) && tidy(f.ingredients).length < 2 ? 'Ingredients must be at least 2 characters.' : '',
   });
 }
 
@@ -44,6 +45,7 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
     needs_refrigeration: !!initial?.needs_refrigeration,
     allergens: initial?.allergens || '',
     packaging: initial?.packaging || '',
+    ingredients: initial?.ingredients || '',
   });
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
@@ -106,7 +108,7 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
         prepared_at: toUtcIso(form.prepared_at), expires_at: toUtcIso(form.expires_at),
         pickup_address: tidy(form.pickup_address), latitude: number(form.latitude), longitude: number(form.longitude),
         halal: form.halal, vegetarian: form.vegetarian, needs_refrigeration: form.needs_refrigeration,
-        allergens: form.allergens, packaging: form.packaging,
+        allergens: form.allergens, packaging: form.packaging, ingredients: tidy(form.ingredients),
         ...(photo ? { image: photo } : {}),
         ...(!photo && !current && initial?.image_url ? { remove_image: true } : {}),
       });
@@ -197,9 +199,13 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
           ))}
         </div>
         <div>
-          <p className="label">Contains <span className="font-normal text-olive/60">(tick every allergen that applies)</span></p>
+          <p className="label">Contains <span className="font-normal text-olive/60">(tick every allergen that applies, or add your own)</span></p>
           <ChipPicker options={ALLERGENS} value={form.allergens} label="Allergens in this food" onChange={(v) => setForm((f) => ({ ...f, allergens: v }))} />
         </div>
+        <Field id="lf-ingredients" label="Ingredients" optional error={errors.ingredients}
+               hint="List what is in the food so NGOs can check it, e.g. rice, chicken, yoghurt, spices.">
+          <textarea {...p('ingredients')} rows={2} maxLength={300} value={form.ingredients} onChange={set('ingredients')} onBlur={blur('ingredients')} />
+        </Field>
         <Field id="lf-packaging" label="Packaging" optional>
           <select {...p('packaging')} value={form.packaging} onChange={set('packaging')}>
             <option value="">Not specified</option>

@@ -1,3 +1,5 @@
+
+
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -168,7 +170,7 @@ export default function AdminPage() {
         label="Reason for removing" initial={removing.reason || ''} confirmLabel="Remove listing" onCancel={() => setRemoving(null)} onSubmit={sendRemove} />}
       {reviewing && <OrgReview org={reviewing} onClose={() => setReviewing(null)} onDecide={decide} />}
       {issued && <TempPasswordDialog result={issued} onClose={() => setIssued(null)} />}
-      <div className="card mt-3 overflow-x-auto p-0">
+      <div className={tab === 'Reports' ? 'mt-3 space-y-5' : 'card mt-3 overflow-x-auto p-0'}>
         {tab === 'NGO verification' && (
           <>
             <table className="min-w-full divide-y divide-olive/15">
@@ -215,39 +217,61 @@ export default function AdminPage() {
         )}
         {tab === 'Reports' && (
           <>
-            <table className="min-w-full divide-y divide-olive/15">
-              <thead><tr><th className="th">Listing</th><th className="th">Reported by</th><th className="th">Reason</th><th className="th">Status</th><th className="th" /></tr></thead>
-              <tbody className="divide-y divide-olive/15">
-                {shownReports.length === 0 && <tr><td className="td text-olive/60" colSpan={5}>No reported listings.</td></tr>}
-                {reportsPage.rows.map((r) => (
-                  <tr key={r.report_id}>
-                    <td className="td font-medium">{r.food_name}</td><td className="td">{r.reported_by}</td><td className="td">{r.reason}</td>
-                    <td className="td"><StatusBadge status={r.status} /></td>
-                    <td className="td">{r.status === 'OPEN' && <button className="btn-danger" onClick={() => removeListing(r)}>Remove listing</button>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pager paged={reportsPage} />
-            <h2 className="border-t border-olive/15 bg-olive/5 px-4 py-3 text-sm font-bold uppercase tracking-wider text-olive/70">Problems reported after pickups</h2>
-            <table className="min-w-full divide-y divide-olive/15">
-              <thead><tr><th className="th">Food</th><th className="th">Reported by</th><th className="th">About</th><th className="th">Problem</th><th className="th">Rating</th><th className="th">Status</th><th className="th" /></tr></thead>
-              <tbody className="divide-y divide-olive/15">
-                {shownPickupReports.length === 0 && <tr><td className="td text-olive/60" colSpan={7}>No problems reported after pickups.</td></tr>}
-                {pickupReportsPage.rows.map((r) => (
-                  <tr key={r.review_id}>
-                    <td className="td font-medium">{r.food_name}</td>
-                    <td className="td">{r.reviewer_name}<div className="text-xs text-olive/60">{role(r.reviewer_role)} · {formatDate(r.created_at)}</div></td>
-                    <td className="td">{r.reviewee_name}<div className="text-xs text-olive/60">{role(r.reviewee_role)}</div></td>
-                    <td className="td max-w-xs">{r.report_reason}{r.comment && <div className="mt-1 text-xs text-olive/60">Comment: {r.comment}</div>}</td>
-                    <td className="td"><Stars value={r.rating} /></td>
-                    <td className="td"><StatusBadge status={r.report_status} /></td>
-                    <td className="td">{r.report_status === 'OPEN' && <button className="btn-primary" onClick={() => markReviewed(r)}>Mark reviewed</button>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pager paged={pickupReportsPage} />
+            <section className="card overflow-hidden p-0">
+              <div className="flex items-center justify-between gap-3 border-b border-olive/15 bg-olive/5 px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-olive/80">Reported listings</h2>
+                  <p className="text-xs text-olive/60">NGOs flagged these food listings.</p>
+                </div>
+                <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-bold text-olive">{shownReports.length}</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[40rem] divide-y divide-olive/15">
+                  <thead><tr><th className="th">Listing</th><th className="th">Reported by</th><th className="th w-1/3">Reason</th><th className="th">Status</th><th className="th text-right">Action</th></tr></thead>
+                  <tbody className="divide-y divide-olive/15">
+                    {shownReports.length === 0 && <tr><td className="td py-8 text-center text-olive/60" colSpan={5}>No reported listings.</td></tr>}
+                    {reportsPage.rows.map((r) => (
+                      <tr key={r.report_id}>
+                        <td className="td font-medium">{r.food_name}</td><td className="td">{r.reported_by}</td><td className="td">{r.reason}</td>
+                        <td className="td"><StatusBadge status={r.status} /></td>
+                        <td className="td text-right">{r.status === 'OPEN' && <button className="btn-danger" onClick={() => removeListing(r)}>Remove listing</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pager paged={reportsPage} />
+            </section>
+
+            <section className="card overflow-hidden p-0">
+              <div className="flex items-center justify-between gap-3 border-b border-olive/15 bg-olive/5 px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-olive/80">Problems reported after pickups</h2>
+                  <p className="text-xs text-olive/60">Reports sent with a star rating after food was collected.</p>
+                </div>
+                <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-bold text-olive">{shownPickupReports.length}</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[56rem] divide-y divide-olive/15">
+                  <thead><tr><th className="th">Food</th><th className="th">Reported by</th><th className="th">About</th><th className="th w-1/3">Problem</th><th className="th">Rating</th><th className="th">Status</th><th className="th text-right">Action</th></tr></thead>
+                  <tbody className="divide-y divide-olive/15">
+                    {shownPickupReports.length === 0 && <tr><td className="td py-8 text-center text-olive/60" colSpan={7}>No problems reported after pickups.</td></tr>}
+                    {pickupReportsPage.rows.map((r) => (
+                      <tr key={r.review_id}>
+                        <td className="td font-medium">{r.food_name}</td>
+                        <td className="td">{r.reviewer_name}<div className="text-xs text-olive/60">{role(r.reviewer_role)} · {formatDate(r.created_at)}</div></td>
+                        <td className="td">{r.reviewee_name}<div className="text-xs text-olive/60">{role(r.reviewee_role)}</div></td>
+                        <td className="td">{r.report_reason}{r.comment && <div className="mt-1 text-xs text-olive/60">Comment: {r.comment}</div>}</td>
+                        <td className="td"><Stars value={r.rating} /></td>
+                        <td className="td"><StatusBadge status={r.report_status} /></td>
+                        <td className="td text-right">{r.report_status === 'OPEN' && <button className="btn-primary" onClick={() => markReviewed(r)}>Mark reviewed</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pager paged={pickupReportsPage} />
+            </section>
           </>
         )}
         {tab === 'Activity' && (

@@ -6,6 +6,7 @@ IF COL_LENGTH('FoodListings', 'vegetarian') IS NULL ALTER TABLE FoodListings ADD
 IF COL_LENGTH('FoodListings', 'needs_refrigeration') IS NULL ALTER TABLE FoodListings ADD needs_refrigeration BIT NULL;
 IF COL_LENGTH('FoodListings', 'allergens') IS NULL ALTER TABLE FoodListings ADD allergens NVARCHAR(100) NULL;
 IF COL_LENGTH('FoodListings', 'packaging') IS NULL ALTER TABLE FoodListings ADD packaging NVARCHAR(30) NULL;
+IF COL_LENGTH('FoodListings', 'ingredients') IS NULL ALTER TABLE FoodListings ADD ingredients NVARCHAR(300) NULL;
 IF COL_LENGTH('PickupRecords', 'pickup_code') IS NULL ALTER TABLE PickupRecords ADD pickup_code NVARCHAR(6) NULL;
 IF COL_LENGTH('PickupRecords', 'code_attempts') IS NULL ALTER TABLE PickupRecords ADD code_attempts INT NULL;
 GO

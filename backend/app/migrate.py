@@ -21,7 +21,8 @@ NEW_USER_COLUMNS = {"address": "NVARCHAR(250)", "bio": "NVARCHAR(500)", "opening
 
 NEW_LISTING_COLUMNS = {"image_url": "NVARCHAR(300)", "image_data": "BINARY",
                        "halal": "BOOL", "vegetarian": "BOOL", "needs_refrigeration": "BOOL",
-                       "allergens": "NVARCHAR(100)", "packaging": "NVARCHAR(30)"}
+                       "allergens": "NVARCHAR(100)", "packaging": "NVARCHAR(30)",
+                       "ingredients": "NVARCHAR(300)"}
 
 NEW_PICKUP_COLUMNS = {"pickup_code": "NVARCHAR(6)", "code_attempts": "INT"}
 

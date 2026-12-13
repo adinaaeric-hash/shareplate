@@ -646,12 +646,18 @@ def test_food_safety_fields_and_filters(client, world):
     assert names("/api/listings?no_refrigeration=true") == ["Vegetable rolls"]
     assert names("/api/listings?avoid_allergens=Nuts") == ["Vegetable rolls"]
     assert names("/api/listings?avoid_allergens=Soy") == ["Chicken biryani", "Vegetable rolls"]
-    assert client.get("/api/listings?avoid_allergens=Gravel", headers=ngo).status_code == 422
+    assert client.get("/api/listings?avoid_allergens=Nu7s", headers=ngo).status_code == 422
 
 
 def test_food_safety_input_is_checked_and_editable(client, world):
     donor = world["donor"]
-    assert new_listing(client, donor, allergens="Gravel").status_code == 422
+    assert new_listing(client, donor, allergens="Nu7s").status_code == 422
+    own = new_listing(client, donor, food_name="Mustard chicken", allergens="mustard", ingredients="Chicken, mustard, oil")
+    assert own.status_code == 201 and own.json()["allergens"] == "Mustard"
+    assert own.json()["ingredients"] == "Chicken, mustard, oil"
+    hidden = client.get("/api/listings?avoid_allergens=mustard", headers=world["ngo"]).json()
+    assert "Mustard chicken" not in [l["food_name"] for l in hidden]
+    assert new_listing(client, donor, ingredients="x" * 301).status_code == 422
     assert new_listing(client, donor, packaging="Bucket").status_code == 422
     assert new_listing(client, donor, halal="yes").status_code == 422
     lid = new_listing(client, donor, halal=True).json()["listing_id"]
