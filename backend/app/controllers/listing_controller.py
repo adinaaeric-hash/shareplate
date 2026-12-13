@@ -1,6 +1,6 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -18,17 +18,32 @@ def create_listing(body: ListingIn, donor=Depends(require_role("DONOR")), db: Se
 
 
 @router.get("")
-def list_listings(category: Optional[str] = None, sort_by: str = "expiry",
+def list_listings(category: Optional[str] = None, sort_by: str = "expiry", halal: bool = False,
+                  vegetarian: bool = False, no_refrigeration: bool = False, avoid_allergens: Optional[str] = None,
                   user=Depends(require_role("DONOR", "NGO")), db: Session = Depends(get_db)):
     service = ListingService(db)
     if user.role == "DONOR":
         return [listing_to_dict(l) for l in service.list_mine(user)]
     items = []
-    for listing, distance in service.browse(user, category, sort_by):
+    for listing, distance in service.browse(user, category, sort_by, halal, vegetarian, no_refrigeration,
+                                            avoid_allergens):
         item = listing_to_dict(listing)
         item["distance_km"] = None if distance is None else round(distance, 1)
         items.append(item)
     return items
+
+
+@router.post("/{listing_id}/repeat", status_code=201)
+def repeat_listing(listing_id: int, donor=Depends(require_role("DONOR")), db: Session = Depends(get_db)):
+    """Post the same food again, prepared now, with one click."""
+    return listing_to_dict(ListingService(db).repost(donor, listing_id))
+
+
+@router.get("/{listing_id}/photo")
+def show_photo(listing_id: int, db: Session = Depends(get_db)):
+    """The food photo. Public, so an <img> tag can load it without a login."""
+    raw, media_type = ListingService(db).get_photo(listing_id)
+    return Response(content=raw, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.get("/{listing_id}")

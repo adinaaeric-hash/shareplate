@@ -3,10 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user, get_token
-from app.schemas import ChangePasswordIn, RegisterIn, LoginIn
+from app.schemas import ChangePasswordIn, ForgotPasswordIn, RegisterIn, LoginIn
 from app.security import revoke_token
 from app.serializers import user_to_dict
 from app.services.auth_service import AuthService
+from app.services.password_reset_service import PasswordResetService
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -38,3 +39,11 @@ def me(user=Depends(get_current_user)):
 def change_password(body: ChangePasswordIn, user=Depends(get_current_user), db: Session = Depends(get_db)):
     AuthService(db).change_password(user, body.current_password, body.new_password)
     return {"message": "Your password was changed."}
+
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
+    """Always answers the same way, whether or not the email has an account."""
+    PasswordResetService(db).request(body.email)
+    return {"message": "If that email has an account, the administrator has been asked to help. "
+                       "You will be given a temporary password."}
