@@ -17,7 +17,7 @@ from app.models.common import utc_now
 
 ADMIN = {"name": "Administrator", "email": "admin@shareplate.test", "password": "Admin@12345"}
 DONOR = {"name": "Kabul Bakery", "email": "donor@shareplate.test", "password": "Donor@12345",
-         "donor_type": "BAKERY", "phone": "0300-1111111"}
+         "donor_type": "BAKERY", "phone": "0300-4567890"}
 NGOS = [
     {"name": "Edhi Helpers", "email": "ngo@shareplate.test", "password": "Ngo@12345", "verified": True,
      "org": {"org_name": "Edhi Helpers", "address": "G-9, Islamabad", "latitude": 33.7215, "longitude": 73.0433,
