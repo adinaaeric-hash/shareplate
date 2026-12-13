@@ -22,6 +22,8 @@ copy .env.example .env
 Open `backend\.env` and check `DATABASE_URL` (driver 17 or 18, server name) and set a `SECRET_KEY`.
 To test without SQL Server, use `DATABASE_URL=sqlite:///./shareplate.db` instead.
 
+To use the hosted Neon database, copy its connection string from the Neon console (Connect) into `DATABASE_URL`. It starts with `postgresql://` and ends with `?sslmode=require`. See `backend/.env.example`.
+
 Create the first administrator and demo data:
 ```powershell
 python -m app.seed --demo
@@ -134,3 +136,15 @@ The frontend now forwards every `/api/...` call to the backend itself (see `fron
 ## Step-by-step deployment (Render + Vercel)
 
 See `DEPLOY.md`.
+
+
+## Upgrading to the newest version (codes, food safety, password resets, audit log)
+New tables and columns are created automatically on the first request. To do it by hand:
+
+- PostgreSQL / Neon / SQLite: `cd backend` then `python -m app.migrate`
+- SQL Server: run `backend/sql/migration_reviews.sql` and then `backend/sql/migration_features.sql` in SSMS
+
+Notes:
+- Old NGO pickups get a 4-digit code the first time the NGO opens its requests page.
+- The map loads Leaflet and the map tiles from the internet, so it needs a connection.
+- With Neon's free plan the database sleeps when idle; open the site a minute before a demo.
