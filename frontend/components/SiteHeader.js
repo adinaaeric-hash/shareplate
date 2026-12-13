@@ -22,14 +22,14 @@ export default function SiteHeader() {
   }, []);
   return (
     <header className="sticky top-0 z-50 bg-cocoa shadow-soft">
-      <div className={`mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 transition-all duration-300 ${scrolled ? 'py-2.5' : 'py-5'}`}>
+      <div className={`mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 transition-all duration-300 ${scrolled ? 'py-2.5' : 'py-3'}`}>
         <nav className="hidden items-center gap-5 lg:flex xl:gap-8" aria-label="Main">
           {LINKS.map(([href, label]) => <a key={href} href={href} className={nav}>{label}</a>)}
         </nav>
         <button className="justify-self-start rounded-lg p-2 text-cream lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
           <Icon name={open ? 'x' : 'menu'} />
         </button>
-        <Link href="/" aria-label="SharePlate home"><Logo stacked={!scrolled} light /></Link>
+        <Link href="/" aria-label="SharePlate home"><Logo stacked={!scrolled} small light /></Link>
         <div className="flex items-center justify-end gap-5">
           {ready && user ? (
             <Link href="/dashboard" className="btn bg-cream text-olive hover:bg-paper">Dashboard</Link>

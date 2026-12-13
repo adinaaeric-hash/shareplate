@@ -10,14 +10,14 @@ const TONES = { pink: 'bg-coral/25', peach: 'bg-peach/45', lavender: 'bg-lavende
 
 export function Panel({ title, icon, action, children, className = '' }) {
   return (
-    <section className={`card anim-fade-up ${className}`}>
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <section className={`card anim-fade-up flex min-w-0 flex-col ${className}`}>
+      <div className="mb-5 flex min-h-[2rem] items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
           {icon && <Icon name={icon} className="h-5 w-5 text-terracotta" />}{title}
         </h2>
         {action}
       </div>
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </section>
   );
 }
@@ -75,10 +75,10 @@ export function expiresIn(iso) {
 }
 
 // A food row with a real photo, used for recent donations / listings
-export function FoodRow({ category, title, subtitle, right, badge }) {
+export function FoodRow({ category, title, subtitle, right, badge, image }) {
   return (
     <li className="flex min-w-0 items-center gap-3">
-      <Photo name={photoKeyForCategory(category)} alt={category} className="h-14 w-14 shrink-0 rounded-xl" width={160} />
+      <Photo src={image || undefined} name={photoKeyForCategory(category)} alt={category} className="h-14 w-14 shrink-0 rounded-xl" width={160} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{title}</p>
         <p className="truncate text-sm text-olive/70">{subtitle}</p>

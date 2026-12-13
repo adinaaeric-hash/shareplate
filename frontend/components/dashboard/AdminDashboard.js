@@ -1,23 +1,21 @@
 import Icon from '@/components/Icons';
-import { AreaChart, BarChart, Donut, HBars } from '@/components/charts/Charts';
-import { Banner, Empty, Panel, QuickLink, StatTile, ViewAll, timeAgo } from '@/components/dashboard/ui';
+import { AreaChart, Donut, HBars } from '@/components/charts/Charts';
+import { Empty, Panel, QuickLink, StatTile, ViewAll, timeAgo } from '@/components/dashboard/ui';
 
 const KIND_ICON = { user: 'user', request: 'clipboard', donation: 'check', listing: 'box' };
 const nice = (map) => Object.entries(map || {}).map(([k, v]) => ({ label: k.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), value: v }));
 
 export default function AdminDashboard({ role }) {
   return (
-    <div className="min-w-0 space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+    <div className="min-w-0 space-y-8">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatTile icon="users" value={role.total_users} label="Total users" tone="pink" />
         <StatTile icon="store" value={role.restaurants ?? role.donors} label="Restaurants" tone="peach" />
         <StatTile icon="heart" value={role.verified_ngos ?? 0} label={`Verified NGOs (of ${role.ngos})`} tone="lavender" />
-        <StatTile icon="box" value={role.boxes_distributed ?? 0} label="Boxes distributed" tone="peach" />
-        <StatTile icon="utensils" value={role.meals_provided ?? 0} label="Meals provided" tone="sage" />
-        <StatTile icon="shield" value={role.pending_ngo_verifications} label="NGOs awaiting review" tone="pink" />
+        <StatTile icon="shield" value={role.pending_ngo_verifications} label="NGOs awaiting review" tone="sage" />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+      <div className="grid gap-8 xl:grid-cols-[1fr_20rem]">
         <Panel title="Platform overview" icon="chart" action={<span className="text-xs font-semibold text-olive/60">Last 6 months</span>}>
           <AreaChart labels={role.trend.labels} series={role.trend.series} unit="boxes" caption="Boxes listed and distributed per month" />
         </Panel>
@@ -31,20 +29,10 @@ export default function AdminDashboard({ role }) {
         </Panel>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="New sign-ups" icon="users" action={<span className="text-xs font-semibold text-olive/60">Last 6 months</span>}>
-          <BarChart labels={role.growth.labels} series={role.growth.series} unit="new" caption="New restaurants and NGOs per month" />
-        </Panel>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Panel title="Listings" icon="list"><Donut data={nice(role.listings_by_status)} centerLabel="Listings" /></Panel>
-          <Panel title="Requests" icon="clipboard"><Donut data={nice(role.requests_by_status)} centerLabel="Requests" /></Panel>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-8 lg:grid-cols-3">
         <Panel title="Top restaurants" icon="store"><HBars rows={role.top_restaurants || []} unit=" boxes" empty="No completed donations yet." /></Panel>
         <Panel title="Top NGOs" icon="heart"><HBars rows={role.top_ngos || []} unit=" boxes" empty="No completed donations yet." /></Panel>
-        <Panel title="Food categories" icon="leaf"><Donut data={role.categories || []} centerLabel="Boxes" /></Panel>
+        <Panel title="Listings" icon="list"><Donut data={nice(role.listings_by_status)} centerLabel="Listings" /></Panel>
       </div>
 
       <Panel title="Recent activities" icon="activity" action={<ViewAll href="/admin?tab=Activity" />}>
@@ -60,7 +48,6 @@ export default function AdminDashboard({ role }) {
           </ul>
         )}
       </Panel>
-      <Banner>Together for a hunger-free world!</Banner>
     </div>
   );
 }

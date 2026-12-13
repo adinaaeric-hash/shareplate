@@ -6,9 +6,9 @@ import Photo from '@/components/Photo';
 export default function AuthShell({ children, photo = 'sharing' }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[5fr_6fr]">
-      <aside className="relative hidden overflow-hidden bg-olive md:block">
+      <aside className="relative hidden overflow-hidden bg-cocoa md:block">
         <Photo name={photo} alt="People sharing a meal" className="anim-zoom-slow absolute inset-0 h-full w-full" width={1200} />
-        <div className="absolute inset-0 bg-gradient-to-t from-olive/90 via-olive/45 to-olive/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-cocoa/90 via-cocoa/40 to-cocoa/55" />
         <div className="relative flex h-full flex-col justify-between p-10">
           <Link href="/"><Logo light /></Link>
           <div className="text-cream">
@@ -21,8 +21,11 @@ export default function AuthShell({ children, photo = 'sharing' }) {
           </div>
         </div>
       </aside>
-      <main className="flex min-h-screen items-center justify-center p-6">
-        <div className="anim-fade-up w-full max-w-lg">
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-peach/30 p-6">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-lavender/60" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-mustard/30" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-24 right-10 h-6 w-6 rounded-full bg-plum" />
+        <div className="anim-fade-up relative w-full max-w-lg">
           <div className="mb-6 text-center md:hidden"><Link href="/"><Logo /></Link></div>
           {children}
         </div>
