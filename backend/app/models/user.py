@@ -54,10 +54,12 @@ class User(Base):
     def set_password(self, plain):
         if not plain or len(plain) < 8:
             raise ValidationError("Password must be at least 8 characters.", {"field": "password"})
+        if len(plain.encode("utf-8")) > 72:             # bcrypt cannot hash more than 72 bytes
+            raise ValidationError("Password is too long (maximum 72 characters).", {"field": "password"})
         self._password_hash = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
     def verify_password(self, plain):
-        if not plain or not self._password_hash:
+        if not plain or not self._password_hash or len(plain.encode("utf-8")) > 72:
             return False
         return bcrypt.checkpw(plain.encode("utf-8"), self._password_hash.encode("utf-8"))
 

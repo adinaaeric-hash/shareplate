@@ -1,9 +1,16 @@
+import secrets
+
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 
 from app.database import Base
 from app.exceptions import InvalidStatusTransitionError
 from app.models.common import utc_now
+
+
+def new_pickup_code():
+    """A random 4-digit code the NGO shows to the donor when the food is handed over."""
+    return f"{secrets.randbelow(10000):04d}"
 
 
 class PickupRecord(Base):
@@ -27,6 +34,8 @@ class PickupRecord(Base):
     status = Column(String(20), nullable=False, default=SCHEDULED)
     scheduled_at = Column(DateTime, default=utc_now)
     collected_at = Column(DateTime)
+    pickup_code = Column(String(6))              # 4 digits; the donor must enter it to mark the pickup collected
+    code_attempts = Column(Integer, default=0)   # wrong codes entered so far
 
     allocation = relationship("Allocation", back_populates="pickup")
 
@@ -36,6 +45,15 @@ class PickupRecord(Base):
             self.status = self.SCHEDULED
         if self.scheduled_at is None:
             self.scheduled_at = utc_now()
+        if self.pickup_code is None:
+            self.pickup_code = new_pickup_code()
+        if self.code_attempts is None:
+            self.code_attempts = 0
+
+    def issue_code(self):
+        """Give the pickup a fresh code and forget the wrong tries."""
+        self.pickup_code = new_pickup_code()
+        self.code_attempts = 0
 
     def is_allowed(self, new_status):
         return new_status in self.ALLOWED.get(self.status, set())
