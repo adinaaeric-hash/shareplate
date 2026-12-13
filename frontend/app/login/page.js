@@ -56,6 +56,7 @@ export default function LoginPage() {
                  onChange={(e) => { setForm({ ...form, password: e.target.value }); if (errors.password) setErrors({ ...errors, password: '' }); }}
                  placeholder="Enter your password" />
         </Field>
+        <p className="-mt-1 text-right text-sm"><Link href="/forgot-password" className="font-semibold text-terracotta underline">Forgot password?</Link></p>
         <button className="btn-primary w-full py-3" disabled={busy}>{busy ? 'Logging in...' : 'Login'}</button>
         <p className="text-center text-sm">
           New here? <Link href="/register" className="font-semibold text-terracotta underline">Register as Donor or NGO</Link>

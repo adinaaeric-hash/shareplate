@@ -24,6 +24,9 @@ LABELS = {
     "quantity": "Quantity", "prepared_at": "Prepared time", "expires_at": "Expiry time", "reason": "Reason",
     "bio": "About text", "opening_hours": "Opening hours", "website": "Website", "image_url": "Image address",
     "listing_id": "Listing", "sort_by": "Sort order", "status": "Status", "decision": "Decision",
+    "rating": "Rating", "comment": "Comment", "report_reason": "Problem description", "pickup_id": "Pickup",
+    "code": "Pickup code", "allergens": "Allergens", "avoid_allergens": "Allergens to avoid", "packaging": "Packaging",
+    "halal": "Halal", "vegetarian": "Vegetarian", "needs_refrigeration": "Refrigeration",
 }
 
 
@@ -258,6 +261,8 @@ def validate_reason(value, field="reason", required=True, min_length=5):
 DONOR_TYPES = ("RESTAURANT", "BAKERY", "CATERER", "EVENT_ORGANIZER", "GROCERY", "HOTEL", "INDIVIDUAL", "OTHER")
 CATEGORIES = ("Bakery", "Meals", "Fruits and Vegetables", "Dairy", "Dessert", "Packaged Food", "Other")
 SORT_OPTIONS = ("expiry", "distance")
+ALLERGENS = ("Nuts", "Dairy", "Gluten", "Eggs", "Soy", "Seafood", "Sesame")
+PACKAGING = ("Sealed packs", "Covered trays", "Open containers", "Loose items")
 
 
 def validate_donor_type(value, field="donor_type", required=False):
@@ -292,6 +297,46 @@ def validate_category_list(value, field="category_prefs"):
         if category not in chosen:
             chosen.append(category)
     return ", ".join(chosen) if chosen else None
+
+
+def validate_allergens(value, field="allergens"):
+    """'nuts, dairy' -> 'Nuts, Dairy'. Empty clears the field."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str):
+        fail(f"{label(field)} must be text.", field)
+    chosen = []
+    for part in value.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        allergen = validate_choice(part, field, ALLERGENS)
+        if allergen not in chosen:
+            chosen.append(allergen)
+    return ", ".join(chosen) if chosen else None
+
+
+def validate_packaging(value, field="packaging"):
+    return validate_choice(value, field, PACKAGING)
+
+
+def validate_flag(value, field):
+    """A yes/no box. None means 'not sent'."""
+    if value is None:
+        return None
+    if not isinstance(value, bool):
+        fail(f"{label(field)} must be yes or no.", field)
+    return value
+
+
+def validate_pickup_code(value, field="code"):
+    """The 4 digits the NGO shows at the hand-over."""
+    code = re.sub(r"\s+", "", value) if isinstance(value, str) else ""
+    if not code:
+        fail("Please enter the 4-digit pickup code.", field)
+    if not re.fullmatch(r"\d{4}", code):
+        fail("The pickup code is exactly 4 digits.", field)
+    return code
 
 
 # ------------------------------------------------------------------ numbers and places

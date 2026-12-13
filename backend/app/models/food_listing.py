@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Numeric, ForeignKey, LargeBinary
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Numeric, ForeignKey, LargeBinary
 from sqlalchemy.orm import deferred, relationship
 
 from app.database import Base
@@ -35,6 +35,12 @@ class FoodListing(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
     image_url = Column(String(300))                    # address of the uploaded food photo, if any
     image_data = deferred(Column(LargeBinary))         # the photo itself (only loaded when it is shown)
+    # food safety details NGOs can filter on
+    halal = Column(Boolean, default=False)
+    vegetarian = Column(Boolean, default=False)
+    needs_refrigeration = Column(Boolean, default=False)
+    allergens = Column(String(100))                    # e.g. "Nuts, Dairy"; empty = none declared
+    packaging = Column(String(30))                     # Sealed packs, Covered trays, ...
 
     donor = relationship("Donor", back_populates="listings")
     requests = relationship("DonationRequest", back_populates="listing")

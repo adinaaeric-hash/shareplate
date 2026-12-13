@@ -70,6 +70,11 @@ class ListingIn(BaseModel):
     longitude: Optional[float] = None
     image: Optional[str] = None          # a new photo, as a data: URL (already resized by the browser)
     remove_image: Optional[bool] = None  # true = delete the current photo
+    halal: Optional[bool] = None
+    vegetarian: Optional[bool] = None
+    needs_refrigeration: Optional[bool] = None
+    allergens: Optional[str] = None      # comma separated, e.g. "Nuts, Dairy"
+    packaging: Optional[str] = None
 
 
 class RequestIn(BaseModel):
@@ -87,3 +92,14 @@ class VerifyIn(BaseModel):
 
 class PickupStatusIn(BaseModel):
     status: Optional[str] = None
+    code: Optional[str] = None           # the 4-digit pickup code, needed to mark COLLECTED
+
+
+class ReviewIn(BaseModel):
+    rating: Optional[int] = None
+    comment: Optional[str] = None
+    report_reason: Optional[str] = None
+
+
+class ForgotPasswordIn(BaseModel):
+    email: Optional[str] = None

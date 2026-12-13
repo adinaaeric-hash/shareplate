@@ -19,6 +19,9 @@ Base = declarative_base()
 
 
 def get_db():
+    # Hosts such as Vercel may skip startup events, so make sure new tables and columns exist before the first call.
+    from app.migrate import ensure_schema_once      # imported here because migrate imports this module
+    ensure_schema_once()
     db = SessionLocal()
     try:
         yield db

@@ -15,12 +15,20 @@ A web platform that connects food donors with NGOs. Donors publish surplus food,
 - Admin panel: verify NGOs, review reported listings, remove listings, deactivate users
 - Show/hide (eye) button on every password box, and a Change password card on the profile page (`POST /api/auth/change-password`)
 - A public landing page with real food photography and live impact numbers (`GET /api/impact`) and a warm, responsive design that works on phones
+- **Ratings and reports:** after a collected pickup, donor and NGO rate each other (1-5 stars, comment, optional report to the admin)
+- **Pickup confirmation code:** the NGO sees a 4-digit code; the donor types it to mark food "Collected" (5 wrong tries issue a new code)
+- **Food safety details:** halal, vegetarian, allergens, packaging, keep refrigerated; NGOs can filter on them
+- **Food map** for NGOs (OpenStreetMap + Leaflet) showing nearby listings
+- **Impact certificate** for donors (print or save as PDF)
+- **Repeat** a past listing in one click
+- **Forgot password:** the user asks, the admin issues a temporary password (shown once)
+- Admin extras: search, paging, CSV export, and an audit log of admin actions
 - Central error handling: clear messages for every mistake, and the server never crashes
 
 ## Technology
 - Frontend: Next.js 14 (React), Tailwind CSS
 - Backend: Python, FastAPI, SQLAlchemy
-- Database: Microsoft SQL Server Express (SQLite allowed for development only)
+- Database: Neon PostgreSQL when hosted (Vercel); SQL Server Express or SQLite for local development
 - Tests: Pytest (35 tests)
 - Version control: Git and GitHub
 

@@ -1,5 +1,6 @@
 import base64
 import binascii
+from datetime import timedelta
 
 from sqlalchemy import select
 
@@ -13,11 +14,13 @@ from app.repositories.report_repository import ReportRepository
 from app.services.notification_service import NotificationService
 from app.services.profile_service import MAX_PHOTO_BYTES, detect_image_type
 from app.validators import (SORT_OPTIONS, bounded_int, check_coordinates, check_listing_times, fail,
-                            require_text, to_naive_utc, validate_address, validate_category, validate_choice,
-                            validate_reason)
+                            require_text, to_naive_utc, validate_address, validate_allergens, validate_category,
+                            validate_choice, validate_flag, validate_packaging, validate_reason)
 
 FIELDS = ["food_name", "category", "quantity", "prepared_at", "expires_at",
           "pickup_address", "latitude", "longitude"]
+SAFETY_FLAGS = ("halal", "vegetarian", "needs_refrigeration")
+SAFETY_FIELDS = SAFETY_FLAGS + ("allergens", "packaging")
 
 
 class ListingService:
@@ -45,6 +48,14 @@ class ListingService:
         if "pickup_address" in clean:
             clean["pickup_address"] = validate_address(clean["pickup_address"], "pickup_address", required=True)
         check_coordinates(clean.get("latitude"), clean.get("longitude"), require_pair=False)
+        # food safety details (all optional)
+        for key in SAFETY_FLAGS:
+            if data.get(key) is not None:
+                clean[key] = validate_flag(data[key], key)
+        if data.get("allergens") is not None:
+            clean["allergens"] = validate_allergens(data["allergens"])
+        if data.get("packaging") is not None:
+            clean["packaging"] = validate_packaging(data["packaging"])
         return clean
 
     @staticmethod
@@ -136,6 +147,31 @@ class ListingService:
         self.db.commit()
         return listing
 
+    def repost(self, donor, listing_id):
+        """One-click 'repeat': a fresh copy of one of the donor's listings, prepared now with the same shelf life."""
+        source = self._own(donor, listing_id)
+        if source.status == FoodListing.REMOVED:
+            raise InvalidStatusTransitionError("A removed listing cannot be repeated.")
+        now = utc_now()
+        shelf = min(max(source.expires_at - source.prepared_at, timedelta(hours=1)), timedelta(hours=72))
+        data = {"food_name": source.food_name, "category": source.category, "quantity": source.quantity,
+                "prepared_at": now, "expires_at": now + shelf,
+                "pickup_address": validate_address(source.pickup_address, "pickup_address", required=True),
+                "latitude": source.latitude, "longitude": source.longitude}
+        for key in SAFETY_FIELDS:
+            data[key] = getattr(source, key)
+        check_listing_times(data["prepared_at"], data["expires_at"], now, creating=True)
+        listing = donor.create_listing(data)
+        self.repo.add(listing)
+        self.db.flush()
+        if source.image_data:                    # the uploaded photo is copied, a preset picture is just linked
+            listing.image_data = source.image_data
+            listing.image_url = f"/api/listings/{listing.listing_id}/photo?v={int(now.timestamp())}"
+        elif source.image_url:
+            listing.image_url = source.image_url
+        self.db.commit()
+        return listing
+
     def close_listing(self, listing, reason, donor_message=None):
         """Remove a listing, reject its pending requests and tell the people affected."""
         listing.status = FoodListing.REMOVED
@@ -163,14 +199,24 @@ class ListingService:
         return self.repo.list_by_donor(donor.user_id)
 
     # ---- NGO actions ----
-    def browse(self, ngo, category=None, sort_by="expiry"):
+    def browse(self, ngo, category=None, sort_by="expiry", halal=False, vegetarian=False,
+               no_refrigeration=False, avoid_allergens=None):
         sort_by = validate_choice(sort_by, "sort_by", SORT_OPTIONS) or "expiry"
         category = validate_category(category, required=False)
+        avoid = [a.strip() for a in (validate_allergens(avoid_allergens, "avoid_allergens") or "").split(",") if a.strip()]
         self.expire_overdue()
         helper = WeightedScoreStrategy()
         rows = []
         for listing in self.repo.list_available(utc_now()):
             if category and listing.category.lower() != category.lower():
+                continue
+            if halal and not listing.halal:
+                continue
+            if vegetarian and not listing.vegetarian:
+                continue
+            if no_refrigeration and listing.needs_refrigeration:
+                continue
+            if avoid and any(a in (listing.allergens or "") for a in avoid):
                 continue
             rows.append((listing, helper.distance_km(listing, ngo)))
         if sort_by == "distance":

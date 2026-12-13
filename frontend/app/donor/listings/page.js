@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import FoodThumb from '@/components/FoodThumb';
 import Guard, { Message } from '@/components/Guard';
+import SafetyBadges from '@/components/SafetyBadges';
 import StatusBadge from '@/components/StatusBadge';
 import { api, formatDate } from '@/lib/api';
 
@@ -15,6 +16,16 @@ export default function MyListingsPage() {
     api('/api/listings').then(setListings).catch((e) => setMessage({ type: 'error', text: e.message }));
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  async function repeat(listing) {
+    try {
+      const copy = await api(`/api/listings/${listing.listing_id}/repeat`, { method: 'POST' });
+      setMessage({ type: 'success', text: `"${copy.food_name}" is listed again, ready for NGOs now. Open Edit to change anything.` });
+      load();
+    } catch (e) {
+      setMessage({ type: 'error', text: e.message });
+    }
+  }
 
   async function remove(listing) {
     if (!confirm(`Remove "${listing.food_name}"? Pending requests will be rejected.`)) return;
@@ -41,10 +52,11 @@ export default function MyListingsPage() {
             {listings.length === 0 && <tr><td className="td text-olive/60" colSpan={6}>You have not created any listings yet.</td></tr>}
             {listings.map((l) => (
               <tr key={l.listing_id}>
-                <td className="td font-medium"><div className="flex items-center gap-3"><FoodThumb category={l.category} src={l.image_url} />{l.food_name}</div></td><td className="td">{l.category}</td>
+                <td className="td font-medium"><div className="flex items-center gap-3"><FoodThumb category={l.category} src={l.image_url} /><div>{l.food_name}<SafetyBadges listing={l} /></div></div></td><td className="td">{l.category}</td>
                 <td className="td">{l.available_quantity} / {l.quantity}</td><td className="td">{formatDate(l.expires_at)}</td>
                 <td className="td"><StatusBadge status={l.status} /></td>
                 <td className="td space-x-2">
+                  {l.status !== 'REMOVED' && <button className="text-terracotta underline" onClick={() => repeat(l)} title="Post the same food again, prepared now">Repeat</button>}
                   {['AVAILABLE', 'FULLY_ALLOCATED'].includes(l.status) && (
                     <>
                       <Link href={`/donor/listings/${l.listing_id}/edit`} className="text-terracotta underline">Edit</Link>

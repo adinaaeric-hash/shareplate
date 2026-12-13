@@ -10,6 +10,7 @@ import StatusBadge from '@/components/StatusBadge';
 import { AreaChart, BarChart, Donut, Ring } from '@/components/charts/Charts';
 import PhotoUpload from '@/components/profile/PhotoUpload';
 import ChangePassword from '@/components/profile/ChangePassword';
+import ReviewsPanel from '@/components/profile/ReviewsPanel';
 import Modal from '@/components/Modal';
 import { Empty, FoodRow, Panel, Pill, StatTile, timeAgo } from '@/components/dashboard/ui';
 import CategoryPicker from '@/components/CategoryPicker';
@@ -382,6 +383,7 @@ export default function ProfileView() {
                   <Panel title="Food mix" icon="leaf"><Donut data={stats.categories || []} centerLabel="Boxes" /></Panel>
                 </div>
               )}
+              {role !== 'ADMIN' && <ReviewsPanel />}
               {role === 'ADMIN' && (
                 <Panel title="Latest on the platform" icon="activity">
                   <ul className="divide-y divide-olive/15 text-sm">

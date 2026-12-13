@@ -6,6 +6,8 @@ import Icon from '@/components/Icons';
 import Photo from '@/components/Photo';
 import { toLocalInput, toUtcIso } from '@/lib/api';
 import PhotoCropper from '@/components/PhotoCropper';
+import ChipPicker from '@/components/ChipPicker';
+import { ALLERGENS, PACKAGING } from '@/lib/safety';
 import { Field, focusFirst, inputProps } from '@/components/Field';
 import {
   CATEGORIES, blockNonInteger, checkAddress, checkCoordinates, checkInt, checkListingTimes, checkText,
@@ -37,6 +39,11 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
     pickup_address: initial?.pickup_address || '',
     latitude: initial?.latitude ?? '',
     longitude: initial?.longitude ?? '',
+    halal: !!initial?.halal,
+    vegetarian: !!initial?.vegetarian,
+    needs_refrigeration: !!initial?.needs_refrigeration,
+    allergens: initial?.allergens || '',
+    packaging: initial?.packaging || '',
   });
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
@@ -98,6 +105,8 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
         food_name: tidy(form.food_name), category: form.category, quantity: number(form.quantity),
         prepared_at: toUtcIso(form.prepared_at), expires_at: toUtcIso(form.expires_at),
         pickup_address: tidy(form.pickup_address), latitude: number(form.latitude), longitude: number(form.longitude),
+        halal: form.halal, vegetarian: form.vegetarian, needs_refrigeration: form.needs_refrigeration,
+        allergens: form.allergens, packaging: form.packaging,
         ...(photo ? { image: photo } : {}),
         ...(!photo && !current && initial?.image_url ? { remove_image: true } : {}),
       });
@@ -176,6 +185,28 @@ export default function ListingForm({ initial, submitLabel, onSubmit }) {
         </Field>
       </div>
       <p className="text-xs text-olive/60">Coordinates let the system rank the food for NGOs that are nearby.</p>
+
+      <fieldset className="space-y-4 rounded-2xl bg-paper p-4">
+        <legend className="px-1 text-sm font-bold text-olive">Food safety <span className="font-normal text-olive/60">(optional, but NGOs filter on it)</span></legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {[['halal', 'Halal'], ['vegetarian', 'Vegetarian'], ['needs_refrigeration', 'Keep refrigerated']].map(([key, text]) => (
+            <label key={key} className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-olive">
+              <input type="checkbox" className="h-4 w-4 accent-terracotta" checked={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked }))} />
+              {text}
+            </label>
+          ))}
+        </div>
+        <div>
+          <p className="label">Contains <span className="font-normal text-olive/60">(tick every allergen that applies)</span></p>
+          <ChipPicker options={ALLERGENS} value={form.allergens} label="Allergens in this food" onChange={(v) => setForm((f) => ({ ...f, allergens: v }))} />
+        </div>
+        <Field id="lf-packaging" label="Packaging" optional>
+          <select {...p('packaging')} value={form.packaging} onChange={set('packaging')}>
+            <option value="">Not specified</option>
+            {PACKAGING.map((x) => <option key={x}>{x}</option>)}
+          </select>
+        </Field>
+      </fieldset>
       <div className="flex gap-2">
         <button type="button" className="btn-secondary" onClick={useMyLocation}>Use my current location</button>
         <button className="btn-primary" disabled={busy}>{busy ? 'Saving...' : submitLabel}</button>

@@ -6,6 +6,9 @@ GO
 USE shareplate;
 GO
 
+IF OBJECT_ID('AuditLogs', 'U') IS NOT NULL DROP TABLE AuditLogs;
+IF OBJECT_ID('PasswordResetRequests', 'U') IS NOT NULL DROP TABLE PasswordResetRequests;
+IF OBJECT_ID('Reviews', 'U')          IS NOT NULL DROP TABLE Reviews;
 IF OBJECT_ID('ListingReports', 'U')   IS NOT NULL DROP TABLE ListingReports;
 IF OBJECT_ID('Notifications', 'U')    IS NOT NULL DROP TABLE Notifications;
 IF OBJECT_ID('PickupRecords', 'U')    IS NOT NULL DROP TABLE PickupRecords;
@@ -72,6 +75,11 @@ CREATE TABLE FoodListings (
     created_at         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     image_url          NVARCHAR(300) NULL,
     image_data         VARBINARY(MAX) NULL,
+    halal              BIT NULL DEFAULT 0,
+    vegetarian         BIT NULL DEFAULT 0,
+    needs_refrigeration BIT NULL DEFAULT 0,
+    allergens          NVARCHAR(100) NULL,
+    packaging          NVARCHAR(30)  NULL,
     FOREIGN KEY (donor_id) REFERENCES Users(user_id),
     CONSTRAINT CK_Listing_Available CHECK (available_quantity <= quantity),
     CONSTRAINT CK_Listing_Times CHECK (expires_at > prepared_at)
@@ -111,6 +119,8 @@ CREATE TABLE PickupRecords (
                   CHECK (status IN ('SCHEDULED', 'READY', 'COLLECTED', 'CANCELLED')),
     scheduled_at  DATETIME2 NULL DEFAULT SYSUTCDATETIME(),
     collected_at  DATETIME2 NULL,
+    pickup_code   NVARCHAR(6) NULL,
+    code_attempts INT NULL DEFAULT 0,
     FOREIGN KEY (allocation_id) REFERENCES Allocations(allocation_id)
 );
 GO
@@ -136,6 +146,49 @@ CREATE TABLE ListingReports (
     created_at  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     FOREIGN KEY (listing_id) REFERENCES FoodListings(listing_id),
     FOREIGN KEY (reported_by) REFERENCES Organizations(org_id)
+);
+GO
+
+CREATE TABLE Reviews (
+    review_id     INT IDENTITY(1,1) PRIMARY KEY,
+    pickup_id     INT NOT NULL,
+    reviewer_id   INT NOT NULL,
+    reviewee_id   INT NOT NULL,
+    rating        INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment       NVARCHAR(300) NULL,
+    report_reason NVARCHAR(250) NULL,
+    report_status NVARCHAR(20)  NULL
+                  CHECK (report_status IS NULL OR report_status IN ('OPEN', 'REVIEWED')),
+    created_at    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT uq_review_pickup_reviewer UNIQUE (pickup_id, reviewer_id),
+    FOREIGN KEY (pickup_id)   REFERENCES PickupRecords(pickup_id),
+    FOREIGN KEY (reviewer_id) REFERENCES Users(user_id),
+    FOREIGN KEY (reviewee_id) REFERENCES Users(user_id)
+);
+GO
+
+CREATE TABLE PasswordResetRequests (
+    request_id  INT IDENTITY(1,1) PRIMARY KEY,
+    user_id     INT NOT NULL,
+    status      NVARCHAR(20) NOT NULL DEFAULT 'OPEN'
+                CHECK (status IN ('OPEN', 'DONE', 'DISMISSED')),
+    created_at  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    handled_at  DATETIME2 NULL,
+    handled_by  INT NULL,
+    FOREIGN KEY (user_id)    REFERENCES Users(user_id),
+    FOREIGN KEY (handled_by) REFERENCES Users(user_id)
+);
+GO
+
+CREATE TABLE AuditLogs (
+    log_id     INT IDENTITY(1,1) PRIMARY KEY,
+    actor_id   INT NULL,
+    actor_name NVARCHAR(100) NOT NULL,
+    action     NVARCHAR(50)  NOT NULL,
+    target     NVARCHAR(200) NULL,
+    detail     NVARCHAR(300) NULL,
+    created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    FOREIGN KEY (actor_id) REFERENCES Users(user_id)
 );
 GO
 

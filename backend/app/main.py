@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import CORS_ORIGINS, CORS_ORIGIN_REGEX
 from app.controllers import (admin_controller, auth_controller, dashboard_controller, listing_controller,
                              match_controller, notification_controller, pickup_controller,
-                             profile_controller, request_controller)
+                             profile_controller, request_controller, review_controller)
 from app.exceptions import AppException
 
 logger = logging.getLogger("shareplate")
@@ -54,7 +54,7 @@ async def handle_unexpected(request: Request, exc: Exception):
 
 for module in (auth_controller, profile_controller, listing_controller, match_controller,
                request_controller, pickup_controller, notification_controller,
-               dashboard_controller, admin_controller):
+               dashboard_controller, admin_controller, review_controller):
     app.include_router(module.router)
 
 

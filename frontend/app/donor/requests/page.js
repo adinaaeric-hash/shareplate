@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Guard, { Message } from '@/components/Guard';
 import ReasonDialog from '@/components/ReasonDialog';
 import StatusBadge from '@/components/StatusBadge';
+import { RatingBadge } from '@/components/Stars';
 import { api, formatDate } from '@/lib/api';
 
 export default function DonorRequestsPage() {
@@ -52,7 +53,7 @@ export default function DonorRequestsPage() {
             {requests.length === 0 && <tr><td className="td text-olive/60" colSpan={6}>No requests yet.</td></tr>}
             {requests.map((r) => (
               <tr key={r.request_id}>
-                <td className="td font-medium">{r.ngo.org_name}</td><td className="td">{r.listing.food_name}</td>
+                <td className="td font-medium">{r.ngo.org_name}<div><RatingBadge rating={r.ngo.rating} /></div></td><td className="td">{r.listing.food_name}</td>
                 <td className="td">{r.requested_quantity}</td><td className="td">{formatDate(r.created_at)}</td>
                 <td className="td"><StatusBadge status={r.status} />{r.reason && <span className="ml-2 text-xs text-olive/60">{r.reason}</span>}</td>
                 <td className="td space-x-2">

@@ -18,7 +18,7 @@ import app.models  # noqa: F401
 from app.database import Base, engine, SessionLocal
 from app.migrate import migrate
 from app.models import (Allocation, DonationRequest, Donor, FoodListing, NGO, Organization,
-                        PickupRecord)
+                        PickupRecord, Review)
 from app.models.common import utc_now
 from app.seed import NGO_PROFILE, apply_profile, get_or_create
 
@@ -192,6 +192,29 @@ def add_pending_requests(db, listings, orgs):
         print(f"Created {count} pending requests")
 
 
+def add_reviews(db):
+    """Star ratings for finished pickups, so the ratings have something to show."""
+    ngo_says = ["Fresh food and an easy pickup.", "Generous portions, friendly staff.", None,
+                "Packed well and ready on time.", "Very helpful, thank you!", None]
+    donor_says = ["Punctual and respectful.", None, "Well organised, thank you.", None]
+    ngo_stars, donor_stars = [5, 5, 4, 5, 4, 3, 5, 4], [5, 4, 5, 5, 4]
+    added = 0
+    pickups = db.scalars(select(PickupRecord).where(PickupRecord.status == "COLLECTED")
+                         .order_by(PickupRecord.pickup_id)).all()
+    for i, pickup in enumerate(pickups):
+        if db.scalars(select(Review).where(Review.pickup_id == pickup.pickup_id)).first() is not None:
+            continue
+        request = pickup.allocation.request
+        donor, ngo = request.listing.donor, request.organization.user
+        db.add(Review(pickup_id=pickup.pickup_id, reviewer_id=ngo.user_id, reviewee_id=donor.user_id,
+                      rating=ngo_stars[i % len(ngo_stars)], comment=ngo_says[i % len(ngo_says)]))
+        db.add(Review(pickup_id=pickup.pickup_id, reviewer_id=donor.user_id, reviewee_id=ngo.user_id,
+                      rating=donor_stars[i % len(donor_stars)], comment=donor_says[i % len(donor_says)]))
+        added += 1
+    if added:
+        print(f"Created ratings for {added} finished pickups")
+
+
 def seed_more():
     Base.metadata.create_all(engine)
     migrate()
@@ -200,6 +223,8 @@ def seed_more():
         donors, orgs = ensure_accounts(db)
         listings = add_open_listings(db, donors)
         add_history(db, donors, orgs)
+        db.flush()
+        add_reviews(db)
         add_pending_requests(db, listings, orgs)
         db.commit()
     finally:

@@ -226,3 +226,32 @@ def test_editing_keeps_old_listings_valid():
     times(-60, 3, creating=False)          # old prepared time and short window are fine when only editing
     times(-1, 0.1, creating=False)
     bad(times, 2, 8, creating=False, field="prepared_at")
+
+
+# ---------------------------------------------------------------- food safety and pickup code
+def test_allergens_are_normalised_and_checked():
+    assert v.validate_allergens("nuts, DAIRY, nuts") == "Nuts, Dairy"
+    assert v.validate_allergens("") is None and v.validate_allergens(None) is None
+    bad(v.validate_allergens, "Gravel", field="allergens")
+    bad(v.validate_allergens, "Nuts, Stones", field="allergens")
+    bad(v.validate_allergens, 5, field="allergens")
+
+
+def test_packaging_and_flags():
+    assert v.validate_packaging("sealed packs") == "Sealed packs"
+    assert v.validate_packaging(None) is None
+    bad(v.validate_packaging, "Bucket", field="packaging")
+    assert v.validate_flag(True, "halal") is True and v.validate_flag(False, "halal") is False
+    assert v.validate_flag(None, "halal") is None
+    for wrong in ("yes", 1, "true"):
+        bad(v.validate_flag, wrong, "halal", field="halal")
+
+
+@pytest.mark.parametrize("given", [None, "", "   ", "123", "12345", "abcd", "12a4", 1234])
+def test_pickup_code_must_be_four_digits(given):
+    bad(v.validate_pickup_code, given, field="code")
+
+
+def test_pickup_code_ignores_spaces():
+    assert v.validate_pickup_code(" 12 34 ") == "1234"
+    assert v.validate_pickup_code("0007") == "0007"
