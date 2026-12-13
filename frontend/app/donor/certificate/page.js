@@ -24,13 +24,12 @@ export default function CertificatePage() {
     win.document.write(certificateHtml(info));
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 400);      // choose "Save as PDF" in the print window
   }
 
   return (
     <Guard roles={['DONOR']}>
       <h1 className="mb-1 text-4xl font-black">Impact certificate</h1>
-      <p className="mb-4 text-sm text-olive/70">A certificate with your real numbers, ready to print or save as a PDF.</p>
+      <p className="mb-4 text-sm text-olive/70">A certificate with your real numbers, ready to print or save as a PDF. The button opens it in a new tab first, so you can look at it before saving.</p>
       {message && <Message type={message.type}>{message.text}</Message>}
       {stats && donations === 0 && <Message type="info">Your certificate is ready after your first completed donation. Mark a pickup as collected and come back.</Message>}
       <div className="mt-3 rounded-3xl border-4 border-double border-terracotta/70 bg-paper p-6 text-center sm:p-10" aria-label="Certificate preview">
@@ -46,7 +45,7 @@ export default function CertificatePage() {
         </dl>
         <p className="mt-6 text-sm text-olive/60">{info.date}</p>
       </div>
-      <div className="mt-4"><button className="btn-primary" onClick={download} disabled={!stats || donations === 0}>Download as PDF / Print</button></div>
+      <div className="mt-4"><button className="btn-primary" onClick={download} disabled={!stats || donations === 0}>Open certificate (PDF / Print)</button></div>
     </Guard>
   );
 }
