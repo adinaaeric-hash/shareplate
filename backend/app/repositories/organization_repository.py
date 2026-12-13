@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.models import Organization
 
@@ -12,6 +12,13 @@ class OrganizationRepository:
 
     def get_by_user_id(self, user_id):
         return self.db.scalar(select(Organization).where(Organization.user_id == user_id))
+
+    def get_by_registration_no(self, registration_no, exclude_org_id=None):
+        """Another organization that already uses this registration number (case-insensitive), if any."""
+        stmt = select(Organization).where(func.lower(Organization.registration_no) == registration_no.lower())
+        if exclude_org_id is not None:
+            stmt = stmt.where(Organization.org_id != exclude_org_id)
+        return self.db.scalars(stmt).first()
 
     def add(self, organization):
         self.db.add(organization)
